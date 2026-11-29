@@ -63,6 +63,14 @@ Run on 2026-11-22 in the desktop test VM (Ubuntu 26.04, Qt 6.10.2, Rust 1.93 fro
 
 The maintainer allowed the third module on 2026-11-22, so option A stands.
 
+### Amendment 2026-11-29 (accepted): the settings page's plugin is one small C++ file
+
+Linux Hello's page in KDE's System Settings is a KCM, a KDE Configuration Module (settings proposal A; [linux-hello#322](https://github.com/LinuxHello/linux-hello/issues/322)). [Spike 0450](../spikes/0450-settings-page-kcm.md) found that System Settings loads every page as a shared-library plugin through KDE's plugin factory, and reads the page's QML only from that plugin's compiled-in resources. cxx-qt, which the Agent Link uses, generates Qt objects but not KDE's plugin factory.
+
+**Decision.** The settings page's plugin is one C++ file, `kcm_linuxhello.cpp`, with a `KQuickConfigModule` subclass that only registers the page and KDE's `K_PLUGIN_CLASS_WITH_JSON` factory. It holds no logic. The page itself is QML, compiled into the plugin with Qt's `rcc`, and it reaches the Agent only through the Agent Link, like the greeter. The plugin is built by a script with `g++`, `moc` and `rcc`, as `build-plugin.sh` builds the Agent Link, without CMake. It lives next to the Agent Link under `plasma/`, outside the main Cargo workspace, and its CI job is the `plasma` job's.
+
+**Consequences.** Linux Hello gets its first C++ file. Invariant 4 (no `unsafe` Rust outside listed modules) does not cover it, so its review rule is: the file only registers the page, and any logic belongs in QML or in the Agent Link. Building it needs KCMUtils' and KCoreAddons' development packages besides Qt's.
+
 ## Consequences
 
 **Easier:** one language for everything that talks to the Agent, under the same gates; the D-Bus names exist once, in `linuxhello-dbus`; the settings page's PIN stays in Rust.
