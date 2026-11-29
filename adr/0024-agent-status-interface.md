@@ -102,6 +102,14 @@ Point 3 already gives a code one optional parameter, written after the code as `
 5. **Compatibility.** The code had no parameter in the version that the prototype shipped. No released client matched on it, so this is the last moment at which the change is free; from the first release on, the form above is fixed.
 6. **Tests the code names:** `pin_expires_soon_carries_the_days_as_its_parameter` (the Agent), `a_client_reads_the_days_without_parsing_the_sentence` (a client splits the code and gets the number), and `status_codes_are_a_closed_set` compares base codes.
 
+### Amendment 2026-11-29 (accepted): the watchdog asks the Agent's own interface, not `Peer.Ping`
+
+The Agent runs under a *watchdog*: systemd, the service manager, restarts it when it stops saying it is alive. Before each "alive" message the Agent checks that its own bus loop still answers, by calling itself over D-Bus. Decision 7 above chose `org.freedesktop.DBus.Peer.Ping` for that check. A test showed that zbus, the D-Bus library the Agent uses, answers `Peer.Ping` without touching the Agent's interface. So a call that hangs while holding the interface, such as a `&mut self` handler stuck on a slow TPM provider or fprintd, would stall every sign-in and still look alive, and the Agent would never be restarted (the review's finding R-20, [linux-hello#362](https://github.com/LinuxHello/linux-hello/issues/362)).
+
+**Decision.** The watchdog's check calls `GetCapabilities`, an interface method that takes no argument, reads no file and needs the interface like every other call. When the interface is held, the check gets no answer within the watchdog interval, systemd's ping is missed, and the Agent is restarted. `Peer.Ping` stays the liveness check for clients: the Agent Link and `linuxhello-ctl` still use it to ask whether the Agent is on the bus at all.
+
+**Consequences of the amendment.** A handler that holds the interface for longer than the watchdog interval now restarts the Agent, which ends the sign-in attempts in progress. That is the intended trade: a stuck Agent is worse than a restarted one.
+
 ## Consequences
 
 **Easier:** the login and lock screens, the Settings page and `linuxhello-ctl` show one set of conditions with one vocabulary; a user sees what concerns them and nothing about anyone else; the interface stays additive.
