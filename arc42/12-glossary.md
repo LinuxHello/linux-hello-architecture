@@ -229,6 +229,10 @@ A free password manager that keeps passwords and, since version 2.7.7, passkeys 
 
 KDE Plasma's lock screen. Linux Hello writes no lock screen of its own, because on Wayland only the locker the compositor trusts can lock safely. Instead it asks KDE for a slot in this lock screen where Linux Hello's prompt can sit; until KDE ships one, `pam_linuxhello` runs inside KDE's `kde` password service and the lock screen shows the module's text ([ADR-0016](../adr/0016-prompt-hosts.md), amendment of 2026-11-21).
 
+### Plasma shell package
+
+A folder of QML files and a `metadata.json` that gives KDE Plasma its look: the desktop, the panels and, since Plasma 6, the lock screen (`contents/lockscreen/LockScreen.qml`). Plasma's own is `org.kde.plasma.desktop` in `/usr/share/plasma/shells/`. A package may hold only some of these files and name another package to take the rest from (`X-Plasma-FallbackPackage`). Both `plasmashell` (the desktop) and kscreenlocker read which package to use from `~/.config/plasmashellrc` (`[Shell] ShellPackage`), or else from the environment variable `PLASMA_DEFAULT_SHELL`. Spike 0343 tried a Linux Hello package that holds only a lock screen ([spike 0343](../spikes/0343-lock-screen-shell-package.md)).
+
 ### KWallet
 
 KDE's store for passwords and tokens, an implementation of the *Secret Service*.
