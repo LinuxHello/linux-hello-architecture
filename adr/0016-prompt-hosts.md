@@ -85,6 +85,23 @@ Not decided here: how KDE's `kde-fingerprint` and `kde-face` services are kept o
 
 **Consequences of the amendment.** Linux Hello owns a login screen and its accessibility and translations, and is supported only for people who switch to greetd. `workspace.dsl` and [section 5](../arc42/05-building-block-view.md) replace the `SDDM Theme` component with the `Linux Hello Greeter` and the SDDM login manager with greetd; if spike 0311 answers no, they go back. The runtime view of a login in [section 6](../arc42/06-runtime-view.md) changes from SDDM to greetd once spike 0311 has answered. Until KDE ships the slot, the lock screen shows only PAM text, through the `kde` service (point 7).
 
+### Amendment 2026-11-29 (accepted): where the Agent reads its prompt hosts
+
+Linux Hello's login screen, the Linux Hello Greeter, runs under greetd as an account of its own (`_greetd` on Ubuntu), not as the person signing in. To show live method tiles it must follow the sign-in attempt that the PAM module opened for that person (a *prompt*, the Agent's record of one attempt). The Agent lets an account do that only if the account is a *prompt host*, and then only for login attempts that root started ([ADR-0014](0014-agent-bus.md), amendment of 2026-11-22). The Agent has a list of prompt hosts, but nothing fills it, so the greeter's tiles cannot follow a real login ([linux-hello#317](https://github.com/LinuxHello/linux-hello/issues/317)). [Spike 0317](../spikes/0317-prompt-discovery.md) left open where the list comes from: the admin policy directory or the Agent's service unit.
+
+| Option | For | Against |
+| :-- | :-- | :-- |
+| **U. The Agent's systemd unit:** the variable `LINUXHELLO_PROMPT_HOSTS`, a list of account names, set in a drop-in file under `/etc/systemd/system/linuxhello-agent.service.d/` | Only root can write it; the installer that installs the greeter adds it and the uninstaller removes it; it is read once at start, like the rest of the unit; no change to the policy format | A change needs a restart of the Agent |
+| P. A new key in the admin policy directory (`/etc/linuxhello/policy.d`) | Next to the other settings an administrator makes | The policy files hold the routing policy of [the policy semantics](https://github.com/LinuxHello/linux-hello/blob/main/docs/policy-semantics.md), and a file that cannot be parsed turns the whole policy into "PIN only"; a typo in a login-screen setting would then change every sign-in |
+
+**Decision: option U.**
+
+1. The Agent reads `LINUXHELLO_PROMPT_HOSTS` once at start: account names separated by commas or spaces. Each name is looked up in `/etc/passwd`, and its uid becomes a prompt host.
+2. A name that is not found is left out and named on the Agent's standard error, which goes to the journal. A name that resolves to root (uid 0) is left out too, because root opens the login prompts and needs no permission to follow them. Without the variable, or with nothing usable in it, there are no prompt hosts, as before; a mistake never grants more.
+3. `scripts/prototype/install.sh --greeter` writes the drop-in with the account greetd runs its greeter as (the `user` of `[default_session]` in `/etc/greetd/config.toml`, `_greetd` on Ubuntu) and restarts the Agent; `uninstall.sh` removes it. A package would ship the same drop-in with the greeter package.
+
+**Consequences of the amendment.** The greeter's account can follow login attempts once the greeter is installed, and no other account can unless root names it. An administrator sees and changes the setting with `systemctl cat linuxhello-agent` and `systemctl edit linuxhello-agent`. Renaming the greeter's account needs the drop-in changed and the Agent restarted.
+
 ## Consequences
 
 **Easier:** no shell-package fork; a small shared component; the lock screen follows KDE's own method list.
