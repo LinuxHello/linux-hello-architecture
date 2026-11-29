@@ -36,7 +36,7 @@ One working day, in the desktop test VM. It took half of one.
 **What was built** (spike code in the maintainer's workstation repository, `scripts/spike-0450/`, never shipped):
 
 - `kcm_linuxhello.cpp`: a `KQuickConfigModule` subclass whose constructor only sets the page's buttons, and `K_PLUGIN_CLASS_WITH_JSON`, KDE's macro that makes the plugin factory. That's 20 lines.
-- `kcm_linuxhello.json`: the page's name, description, icon, search words and its place under Users in System Settings.
+- `kcm_linuxhello.json`: the page's name, description, icon, search words and its place in System Settings. The spike's file named the category `users`, which does not exist; KDE's Users page is in `system-administration`, System Settings' "System" group, and the page built for [linux-hello#452](https://github.com/LinuxHello/linux-hello/issues/452) uses that and shows next to Users.
 - `ui/main.qml`: a page that imports the Agent Link, asks the Agent whether it answers, and says so.
 - `build.sh`: the build, with `g++` and two Qt tools, and no CMake. The tools are `moc`, Qt's meta-object compiler, which writes the extra code every Qt object and plugin needs, and `rcc`, its resource compiler, which builds files such as QML into a library.
 
