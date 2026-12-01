@@ -165,6 +165,17 @@ In plain words: an [encrypted TPM session](../arc42/12-glossary.md#encrypted-tpm
 3. **The threat is now written down.** The threat model in `linux-hello` lists it as T22, the TPM bus interposer, an attacker with physical access to the machine.
 4. **Test the code names:** `a_check_and_a_change_salt_their_session_to_the_key_the_record_names`, which reads, through a proxy between the provider and a software TPM, which key every session is salted to. It fails when a check or a change salts to the primary.
 
+### Amendment 2026-12-01 (accepted): the PIN is stretched for one user
+
+The amendment of 2026-11-19 fixes how a PIN is turned into the value the TPM is given: Argon2id, a slow function, with a random salt that belongs to the user. It left out who the user is, and the [security review of 22 November 2026](https://linuxhello.github.io/security-review.html) found the consequence (finding R-19). This amendment adds the user.
+
+In plain words: each user's PIN record is a small file in the Agent's state directory. It holds the salt, the cost settings and the user's [root key](../arc42/12-glossary.md#root-key) in the form only the TPM can open. Nothing in the file says whose it is. Anyone who can write that directory could copy their own record over another user's, for example from Bob's place to Alice's. The Agent would then check the PIN typed at Alice's login against Bob's key, and Bob's PIN would open it. The Agent's own account can write the directory, and so can the face-recognition helper Howdy while it runs inside the Agent's service. Mixing the user into the stretching closes this: Bob's PIN stretched for Alice is not the value Bob's key was made with, so the TPM refuses it as a wrong PIN.
+
+1. **The uid goes in as associated data.** Argon2id takes, besides the password and the salt, an optional piece of *associated data* that changes the result (RFC 9106, the standard that defines Argon2, calls it X). It is the user's numeric id, four bytes, most significant first. Everything else in the amendment of 2026-11-19 stays as it was.
+2. **The record format and the stretching scheme are version 2.** A record of version 1 is refused like any record that cannot be trusted, and is never replaced: its PIN was stretched without the uid, so it could be another user's record.
+3. **No migration.** Nothing was released with version 1. A user whose record is version 1 is no longer offered the PIN, signs in with the account password, and an administrator removes the record with `linuxhello-ctl purge --user <name>` so the PIN can be set again. Once a release exists, a change of this scheme needs a migration: after the first right PIN in the old form, the key's authorisation is changed in place to the new value.
+4. **Tests the code names:** `a_pin_record_copied_over_another_users_does_not_open_with_the_copiers_pin`, `a_record_of_the_first_version_is_not_used`, `the_same_pin_stretched_for_another_user_is_another_value`, and `the_result_for_a_known_input_does_not_change`, pinned again for uid 1000.
+
 ## Consequences
 
 **Easier:** the PIN is out of the bus daemon's reach, logs and buffers; one place checks the caller and the subject.
