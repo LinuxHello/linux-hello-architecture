@@ -359,6 +359,10 @@ What happens when the user forgets the PIN. With the account or administrator pa
 
 The steps of enrolling a finger or a face that the Agent reports while it runs, such as "touch again" or "lift the finger", each as a word of a closed set in the `EnrolProgress` signal ([ADR-0027](../adr/0027-settings-page-calls.md)).
 
+### Face helper
+
+The small program that runs Howdy's face check for the Agent, `linuxhello-face-helper`. systemd starts it once for each check, in a service of its own (`linuxhello-face@.service`) that may use the camera and nothing of the Agent's. The Agent connects to its socket, sends the name of the account, and gets Howdy's answer back as one byte. It exists so that a flaw in Howdy, which looks at camera pictures before anyone has signed in, cannot reach the Agent's PIN records, the TPM or the system bus ([ADR-0023](../adr/0023-pam-module-and-login-failure.md), amendment of 2026-12-01).
+
 ### Factor
 
 One independent proof of identity, such as the PIN or a fingerprint. A policy that asks for two factors needs two different methods, for example a fingerprint and the PIN.

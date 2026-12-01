@@ -34,6 +34,7 @@ workspace "Linux Hello" "Biometric- and PIN-gated passkeys and secrets for the L
                 agentClient = component "Agent Client" "Opens the prompt and hands the conversation to the Agent's orchestrator over the system bus; connects within 250 ms and waits within the policy deadline; sends the PIN to the Agent's PIN socket, never as a D-Bus message; returns PAM_AUTHINFO_UNAVAIL when Linux Hello is unavailable and never PAM_SUCCESS for that case (P-20); starts no thread, executor or subprocess in the host process (ADR-0023)" "Rust, synchronous; its own D-Bus codec, no zbus (ADR-0023, amendment 2026-11-21)"
             }
 
+            faceHelper = container "Face Helper" "Runs Howdy's compare script for the Agent, one check per connection, and answers with its exit code; started by systemd from a socket only the Agent's group may use, in a unit and an AppArmor profile of its own with the camera and nothing of the Agent's (ADR-0023, amendment 2026-12-01)" "Rust, socket-activated systemd unit"
             tpmProvider = container "TPM Credential Provider" "Device-bound passkeys under the per-user TPM root key" "Rust daemon" {
                 tpmProviderApi = component "Provider Interface" "Credential operations the Virtual CTAP Authenticator calls; knows nothing about uhid, so another front end can replace it (ADR-0005)" "zbus"
                 tpmKeys = component "TPM Key Service" "Root key as a non-primary child of a storage primary, PIN change in place (new blob, old blob deleted), child keys, policy sessions, signing (spike 0011)" "Rust"
@@ -153,7 +154,8 @@ workspace "Linux Hello" "Biometric- and PIN-gated passkeys and secrets for the L
         methodOrch -> fingerClient "Fingerprint path"
         methodOrch -> authState "Method state and result"
         pinVerifier -> tpm "TPM2 policy auth" "TCTI device"
-        faceClient -> howdy "Match request; result is the exit status" "subprocess"
+        faceClient -> faceHelper "Match request for one account; the answer is Howdy's exit status, one byte" "unix socket"
+        faceHelper -> howdy "Runs the compare script for the account; reads its exit status" "subprocess"
         fingerClient -> fprintd "Verify" "D-Bus"
 
         # Agent
@@ -200,6 +202,7 @@ workspace "Linux Hello" "Biometric- and PIN-gated passkeys and secrets for the L
         aaProfiles -> apparmor "Loaded into (enforce)"
         apparmor -> agent "Confines"
         apparmor -> tpmProvider "Confines"
+        apparmor -> faceHelper "Confines"
         apparmor -> kpxcBridge "Confines"
         apparmor -> ctapHelper "Confines"
         apparmor -> cli "Confines"
