@@ -101,6 +101,36 @@ In plain words: someone who holds the user's stolen SSH key can get a shell as t
 
 Not decided here: whether `unlock` (the lock screen, which runs inside the user's own session) is checked the same way, and `login` (the login screen runs before any session of the person exists, so there is no session to ask about). Both can be added after the `sudo` and `session` rule has been tried.
 
+### Amendment 2026-12-01 (accepted): Howdy runs in a face helper of its own
+
+The second part of the amendment of 2026-11-19 has the Agent start [Howdy](../arc42/12-glossary.md#howdy), the face-recognition program, as its own child, and says that the child inherits the Agent's [AppArmor](../arc42/12-glossary.md#apparmor) profile because the kernel would not let it enter a narrower one. That made Howdy as powerful as the Agent. The [security review of 22 November 2026](https://linuxhello.github.io/security-review.html) rated this finding R-08 and said what follows from it. This amendment moves Howdy out of the Agent.
+
+In plain words: Howdy looks at pictures from a camera before anyone has signed in, and it is a large Python program with image libraries under it. Suppose a crafted picture could make it run code. As a child of the Agent, that code would run with the Agent's account, so it could:
+- rewrite the file that counts a user's wrong PINs;
+- put its own PIN record in place of a user's, and then sign in as that user with a PIN it chose;
+- talk to the TPM provider and to the system bus as the Agent.
+
+Now Howdy runs in a service of its own that has the camera and nothing else.
+
+1. **A [face helper](../arc42/12-glossary.md#face-helper), started by systemd for each check.** A socket, `/run/linuxhello-face/face.sock` (`linuxhello-face.socket`), is owned by root and the Agent's group, mode 0660, so no other program can ask for a face check and make the camera look. For each connection, [systemd](../arc42/12-glossary.md#systemd-systemd-service), the service manager, starts one instance of `linuxhello-face@.service`. The connection becomes the instance's input and output. At most four checks run at once.
+2. **The exchange.** The Agent sends the account name of the person signing in and a newline. The helper, `linuxhello-face-helper` (a new Rust crate, container `faceHelper`), checks that it is an account name: up to 32 bytes, a lower-case letter or `_` first, nothing that could be an option or a path. It then runs Howdy's compare script as `/usr/bin/python3 -E -s /lib/security/howdy/compare.py <name>`, with an empty environment, and answers with one byte, Howdy's exit code. Python's `-E` keeps it from reading `PYTHON*` environment variables, and `-s` from loading packages from a user's home directory. Python is not started isolated (`-I`): that would also remove the script's own directory from the import path, and Howdy's compare script imports its sibling modules `snapshot` and `recorders.video_capture` from there ([spike 0008](../spikes/0008-howdy-interface.md)). That directory belongs to root. The meanings of the codes are unchanged. The answer 255 means Howdy could not run, ran past 60 seconds, or was ended by a signal; the Agent, as for any code it does not know, takes it as "face unavailable".
+3. **Cancel by hanging up.** When the sign-in ends another way, the Agent closes the connection. The helper sees that within 50 milliseconds and ends Howdy, so the camera is not held for nobody. The unit also stops any check after 90 seconds.
+4. **What the helper's service has.**
+   - **What it may use:** the camera (`DeviceAllow=char-video4linux rw`), Howdy's files and Python.
+   - **What it cannot reach:** no capability, no network, no system bus, no other device. The Agent's state directory, the Agent's sockets, the TPM provider's socket and the admin policy are made inaccessible in the unit, and denied again in the helper's profile, `linuxhello-face-helper`. The helper refuses to run unless that profile enforces it, and so does the unit.
+   - **Why the profile can be entered now:** systemd starts the helper directly, so the "no new privileges" boundary that stopped Howdy from entering a profile of its own under the Agent is not in the way.
+5. **It runs as root, with no capability.** Howdy keeps its face models readable by root only, and the owner of a file needs no capability to read it. The empty capability set, the profile, which also denies `/etc/shadow` and home directories, and `ProtectSystem=strict` take away everything else root could do. A dedicated user would need the models to be readable by a group, which is a packaging change of Howdy's.
+6. **The Agent loses what Howdy needed.** The Agent's profile no longer allows Python, Howdy's files or the camera. The Agent starts no program at all. The three memory-placement system calls that Howdy's libraries need move from the Agent's unit to the helper's.
+7. **What is tested.**
+   - **Done:** the helper's own tests against stand-ins for Howdy; the Agent's tests against a stand-in helper; and the `confinement` CI job on a real systemd with a stand-in for Howdy. That job checks where Howdy runs and that it cannot reach the Agent's state, its sockets, the bus, the network or `/etc/shadow`.
+   - **Not yet done:** a run with a real camera and Howdy (linux-hello#273).
+8. **Tests the code names:**
+   - `only_an_account_name_is_accepted`, `a_name_that_is_not_one_runs_nothing_and_gets_no_answer`, `when_the_agent_hangs_up_howdy_is_ended_at_once`, `howdy_is_asked_about_the_name_sent_and_nothing_else`;
+   - `the_agent_starts_no_program_and_reaches_howdy_only_through_the_face_helper`, `cancelling_hangs_up_on_the_helper_at_once`;
+   - in the `confinement` job: `howdy_runs_in_the_face_unit_under_the_helpers_profile` and `howdy_cannot_reach_the_agents_state_its_sockets_the_bus_or_the_network`.
+
+The fingerprint path does not change: fprintd is a service of its own already, reached over the bus.
+
 ## Consequences
 
 **Easier:** the code in the host process is small enough to review as a whole; a login never depends on an async runtime inside `sudo`.
