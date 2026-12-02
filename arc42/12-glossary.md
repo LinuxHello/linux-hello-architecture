@@ -361,7 +361,7 @@ The steps of enrolling a finger or a face that the Agent reports while it runs, 
 
 ### Face helper
 
-The small program that runs Howdy's face check for the Agent, `linuxhello-face-helper`. systemd starts it once for each check, in a service of its own (`linuxhello-face@.service`) that may use the camera and nothing of the Agent's. The Agent connects to its socket, sends the name of the account, and gets Howdy's answer back as one byte. It exists so that a flaw in Howdy, which looks at camera pictures before anyone has signed in, cannot reach the Agent's PIN records, the TPM or the system bus ([ADR-0023](../adr/0023-pam-module-and-login-failure.md), amendment of 2026-12-01).
+The small program that runs Howdy for the Agent, `linuxhello-face-helper`. systemd starts it once for each request, in a service of its own that may use the camera and nothing of the Agent's: `linuxhello-face@.service` checks a face and says whether a user has a face model, and writes nothing; `linuxhello-face-enrol@.service` records and deletes face models, and is the only one that may write them. The Agent connects to the service's socket, sends a word for what it wants and the name of the account, and gets the answer back as one byte. It exists so that a flaw in Howdy, which looks at camera pictures before anyone has signed in, cannot reach the Agent's PIN records, the TPM or the system bus, and cannot change anyone's face model during a sign-in ([ADR-0023](../adr/0023-pam-module-and-login-failure.md), amendments of 2026-12-01 and 2026-12-02).
 
 ### Factor
 
