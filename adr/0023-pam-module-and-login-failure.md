@@ -131,6 +131,34 @@ Now Howdy runs in a service of its own that has the camera and nothing else.
 
 The fingerprint path does not change: fprintd is a service of its own already, reached over the bus.
 
+### Amendment 2026-12-02 (accepted): the face helper records and deletes face models in a second service
+
+The settings page lets a person record their face, test it and delete it, without running `howdy add` themselves ([ADR-0027](0027-settings-page-calls.md), point 3, which decides the four Agent calls `HasFace`, `EnrolFace`, `TestFace` and `DeleteFace`). Recording and deleting write Howdy's face models, the files in `/lib/security/howdy/models/` that say what each user's face looks like. Only root may write them, so the Agent needs the [face helper](../arc42/12-glossary.md#face-helper) for this as well. This amendment, decided on the maintainer's standing approval of the lead's recommendations, says how. It answers [linux-hello#315](https://github.com/LinuxHello/linux-hello/issues/315) for the helper; the Agent's calls follow in a second change.
+
+In plain words: the service that checks a face at sign-in looks at camera pictures that nobody has vetted. If it could also write face models, code reached through a crafted picture could add the attacker's face to another user's model and later sign in as them. So the helper gets a second service, used only for recording and deleting, and only that service may write the models. The Agent asks it only after the person typed their PIN (ADR-0027).
+
+1. **Two roles, chosen by the unit.** The helper runs in one of two roles. Its unit passes the role as the only argument, and the Agent's request cannot change it.
+   - **check**, as before: socket `/run/linuxhello-face/face.sock`, unit `linuxhello-face@.service`, profile `linuxhello-face-helper`, at most four at once. It answers `check <name>` (one face check, Howdy's exit code) and `has <name>` (0 when the user has a face model, 1 when not). Its unit and profile may read the models and write nothing; the profile denies writing them explicitly.
+   - **enrol**, new: socket `/run/linuxhello-face/enrol.sock` (`linuxhello-face-enrol.socket`), unit `linuxhello-face-enrol@.service`, profile `linuxhello-face-enrol`, one at a time because the camera has one owner. It answers `add <name>` (record a model) and `clear <name>` (delete all of the user's models). The unit and the profile are the check role's, with one difference each: `ReadWritePaths=` and a profile rule for the model folder. A unit test compares the two profiles rule by rule, so a rule added to one and not the other fails.
+   Both sockets are owned by root and the Agent's group, mode 0660.
+2. **The exchange changes from a name to a line.** The Agent sends a verb, one space, the account name and a newline, at most 38 bytes. The name rule is unchanged. A verb of the other role, an unknown verb, or anything else is refused without an answer, and nothing is run. Hanging up still ends Howdy at once.
+3. **Recording runs Howdy's own command.** `add` runs `/usr/bin/python3 -E -s /lib/security/howdy/cli.py add -y -U <name>`: Howdy's `howdy add`, without a question (`-y`), for the named account, with `SUDO_USER` set to that name because Howdy's program refuses to run without it. Howdy ends `howdy add` with exit status 1 for every failure and says why only in text, so the helper reads the end of what it printed, as Howdy 2.6.1 words it ([spike 0008](../spikes/0008-howdy-interface.md)):
+
+   | Answer | Meaning | Howdy's text |
+   | :-- | :-- | :-- |
+   | 0 | a model was recorded | exit status 0 |
+   | 20 | no face, or more than one | "No face detected", "Multiple faces detected" |
+   | 21 | the camera saw only dark or black pictures | "too dark", "black frames" |
+   | 2 | Howdy recorded nothing for another reason | any other failure |
+   | 255 | Howdy is not installed, could not run, ran past 60 seconds, or was ended by a signal | — |
+
+   This text is a contract with Howdy's version: a test pins the wording, and a new Howdy must be checked against it.
+4. **Deleting and asking need no Howdy program.** `clear` removes the user's model file, `<name>.dat`, as `howdy clear` does; a user without one is done too. `has` is true when that file exists and is not empty; Howdy deletes the file when its last model is removed. Both answer 255 when Howdy is not installed.
+5. **The model folder.** Howdy makes `models/` on its first recording, which `ProtectSystem=strict` would stop. The recording unit therefore makes the folder outside its sandbox before the helper starts, without `-p`, so that it is made only where Howdy is installed.
+6. **What is tested.** The helper's unit tests run stand-ins for Howdy for every answer above and every refusal; the profile and unit tests check both roles. The `confinement` CI job, on a real systemd, checks that the check role cannot write a model, that a recording runs in the recording unit under its profile and writes only the named user's model, that `has` and `clear` work through the sockets, and that each socket refuses the other's verbs. Not yet tested: a real camera and Howdy (linux-hello#273).
+
+The test names: `a_verb_of_the_other_role_is_refused`, `the_check_profile_writes_no_face_model`, `the_recording_profile_is_the_check_profile_plus_writing_the_models`, `only_the_recording_unit_may_write_the_face_models`, `a_recording_without_a_face_says_so`, `a_recording_in_the_dark_says_so`, `clearing_deletes_only_that_users_models`, `has_says_whether_the_user_has_a_model_file`; in the `confinement` job `the_face_check_cannot_write_a_face_model` and `a_recording_runs_in_the_recording_unit_and_writes_the_users_model`.
+
 ## Consequences
 
 **Easier:** the code in the host process is small enough to review as a whole; a login never depends on an async runtime inside `sudo`.
