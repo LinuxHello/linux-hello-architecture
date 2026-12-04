@@ -51,7 +51,7 @@ When two of the administrator's files disagree, the stricter value wins.
 | PIN | `history`, `expiry_days` | How many earlier PINs may not be reused; after how many days the PIN must change | History, expiration |
 | PIN | `lockout_attempts`, `lockout_minutes` | How many wrong PINs lock the user, and for how long. These set the Agent's own count per user; Linux Hello never changes the TPM's own limits, which are shared by all users | The TPM's protection against guessing |
 | Methods | `biometrics_allowed` | Whether fingerprint and face may be used at all | Allow use of biometrics |
-| Methods | `face_requires_ir` | Only a face seen by an infrared camera counts, which a photograph cannot fool as easily | Enhanced anti-spoofing |
+| Methods | `face_requires_ir` | Only a face seen by an infrared camera counts, which a photograph cannot fool as easily. The face helper asks Howdy's camera for its picture formats and does not start Howdy when none is greyscale ([ADR-0023](../adr/0023-pam-module-and-login-failure.md), amendment of 2026-12-04) | Enhanced anti-spoofing |
 | Methods | `require_hardware_tpm` | Refuse a TPM emulated in software | Use a hardware security device |
 | Context | `methods`, `factors`, `reverify_after` | Per situation: which methods are allowed, how many must succeed, and after how long the user must prove who they are again | None; Linux Hello's own addition |
 | Website | `provider`, `prompt`, `factors`, `require_second_credential` | Per website or group of websites: the key store (`tpm`, `keepassxc` or `any`), the prompt level, how many methods must succeed, and whether a second passkey must exist so a lost one can be replaced | None; Linux Hello's own addition |
