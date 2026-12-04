@@ -35,7 +35,7 @@ The answer an *authenticator* gives when a website asks the user to sign in: a s
 
 ### Authenticator
 
-The thing that holds passkeys and signs with them. It can be built into the computer (a *platform authenticator*, such as Windows Hello) or be a separate device (a *roaming authenticator*, such as a USB security key). Linux Hello is an authenticator: the *Virtual CTAP Authenticator* makes it look like a USB security key to the browser.
+The thing that holds passkeys and signs with them. It can be built into the computer (a *platform authenticator*, such as Windows Hello) or be a separate device (a *roaming authenticator*, such as a USB security key). Linux Hello is an authenticator: the *Virtual CTAP Authenticator* makes it look like a USB security key to the browser. KDE's lock screen uses the same word for something else, an *unlock method* such as Password or Fingerprint, each with its own PAM service ([the request to KDE](../notes/kde-lock-screen-slot-proposal.md)).
 
 ### Ceremony
 
@@ -251,7 +251,7 @@ A free password manager that keeps passwords and, since version 2.7.7, passkeys 
 
 ### kscreenlocker
 
-KDE Plasma's lock screen. Linux Hello writes no lock screen of its own, because on Wayland only the locker the compositor trusts can lock safely. Instead it asks KDE for a slot in this lock screen where Linux Hello's prompt can sit; until KDE ships one, `pam_linuxhello` runs inside KDE's `kde` password service and the lock screen shows the module's text ([ADR-0016](../adr/0016-prompt-hosts.md), amendment of 2026-11-21).
+KDE Plasma's lock screen. Linux Hello writes no lock screen of its own, because on Wayland only the locker the compositor trusts can lock safely. Instead it asks KDE for a slot in this lock screen where Linux Hello's prompt can sit ([the request](../notes/kde-lock-screen-slot-proposal.md)); until KDE ships one, `pam_linuxhello` runs inside KDE's `kde` password service and the lock screen shows the module's text ([ADR-0016](../adr/0016-prompt-hosts.md), amendment of 2026-11-21).
 
 ### Plasma shell package
 
@@ -370,6 +370,14 @@ The two layers of *policy* files on top of the built-in defaults. The admin laye
 ### Agent
 
 The central service of Linux Hello. One Agent runs per machine, as a systemd system service under its own user `linuxhello`, and serves all users over the D-Bus system bus ([ADR-0014](../adr/0014-agent-bus.md)). It knows which methods each user has, runs the sign-in methods, decides the *policy*, talks to the TPM for the PIN, and tells the login screen and the prompt what is happening. Every other part asks the Agent. It is running and tested on Ubuntu 24.04 and 26.04 ([section 7](07-deployment-view.md)), but signs no one in yet.
+
+### Agent Link
+
+A small plugin, written in Rust, that lets a QML screen follow the Linux Hello Agent over D-Bus: QML cannot speak D-Bus by itself, and a screen may not start a program to do it. It fills the *Auth Prompt*'s state ([ADR-0028](../adr/0028-plasma-agent-backend.md)).
+
+### Auth Prompt
+
+Linux Hello's shared QML part that draws one tile per sign-in method (PIN, fingerprint, face) with its state, such as "Reading finger…" or "Not recognised". Linux Hello's login screen uses it, and it is meant for a slot in KDE's lock screen ([ADR-0016](../adr/0016-prompt-hosts.md), [the request to KDE](../notes/kde-lock-screen-slot-proposal.md)). Not to be confused with the *Prompt UI*.
 
 ### Context
 
