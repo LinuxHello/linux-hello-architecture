@@ -95,7 +95,7 @@ The table lists the containers so that you can look one up. The subsections afte
 
 **What it does.** For each website it creates a key under the user's [root key](12-glossary.md#root-key), the key that the user's PIN unlocks. To sign in, it asks the TPM to sign with that key. The TPM refuses a key of one website for a request of another, so even a bug in Linux Hello cannot sign for the wrong site ([spike 0119](../spikes/0119-rp-bound-credential-keys.md)).
 
-**State: not built.** One open question blocks it: how a fingerprint or face match is tied to the TPM, since the TPM only knows the PIN ([linux-hello#136](https://github.com/LinuxHello/linux-hello/issues/136)).
+**State: not built.** One question blocks it: how a fingerprint or face match is tied to the TPM, since the TPM only knows the PIN. [ADR-0029](../adr/0029-biometric-unlock-tpm-policy.md) proposes a TPM policy for it, shown on a software TPM; it waits for a run on a hardware TPM ([linux-hello#136](https://github.com/LinuxHello/linux-hello/issues/136)).
 
 ### KeePassXC Provider Bridge
 

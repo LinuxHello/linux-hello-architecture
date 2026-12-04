@@ -149,7 +149,7 @@ A key the TPM will use for signing but never hand out. A program receives signat
 
 ### NV index
 
-A small storage slot in the TPM's own memory, which survives a reboot and has a password of its own. A program can store a few bytes in it or use it only for its password. Changing that password happens inside the TPM, so no file on disk holds the old one. [Spike 0142](../spikes/0142-revoke-old-root-key-blob.md) tried putting the PIN there, so that a PIN change could not be undone with a copied file. Linux Hello does not use NV indices today.
+A small storage slot in the TPM's own memory, which survives a reboot and has a password of its own. A program can store a few bytes in it or use it only for its password. Changing that password happens inside the TPM, so no file on disk holds the old one. [Spike 0142](../spikes/0142-revoke-old-root-key-blob.md) tried putting the PIN there, so that a PIN change could not be undone with a copied file. Linux Hello does not use NV indices today. [ADR-0029](../adr/0029-biometric-unlock-tpm-policy.md), still proposed, would give each user one, the *unlock index*.
 
 ### Owner authorisation (TPM)
 
@@ -169,8 +169,24 @@ The Trusted Platform Module, a chip (or part of the processor's firmware) in mos
 
 ### TPM policy session
 
-A way to tell the TPM that a key may be used only when stated conditions hold, checked by the TPM itself and not by a program. The threat model relies on it so that a program claiming "the user is unlocked" is not enough to use a key. How a fingerprint match is tied to such a session is still open ([linux-hello#136](https://github.com/LinuxHello/linux-hello/issues/136)).
+A way to tell the TPM that a key may be used only when stated conditions hold, checked by the TPM itself and not by a program. The threat model relies on it so that a program claiming "the user is unlocked" is not enough to use a key. How a fingerprint or face match is tied to one is proposed in [ADR-0029](../adr/0029-biometric-unlock-tpm-policy.md): the root key's policy lets a match open it only while the *unlock index* holds 1 and the *Agent key* signs the request ([spike 0136](../spikes/0136-biometric-match-ties-to-tpm.md)).
 
+
+### Agent key (TPM)
+
+In [ADR-0029](../adr/0029-biometric-unlock-tpm-policy.md), still proposed: one signing key of the Agent inside the TPM, whose password only the Agent knows. The Agent signs the TPM's *nonce* with it for every passkey use that a fingerprint or face match approved, so no other program can use that way in, and one approval opens one use.
+
+### Nonce
+
+A random number used once. In a TPM policy the TPM picks a fresh nonce for each request, and a signature must cover it, so a signature recorded for one request is useless for the next.
+
+### PIN-proof key
+
+In [ADR-0029](../adr/0029-biometric-unlock-tpm-policy.md), still proposed: a small TPM key per user whose password, like the root key's, is the stretched PIN. Writing 1 to the user's *unlock index* needs proof of the PIN with this key. It exists because the unlock index cannot name the root key itself: the root key's policy names the index, and each name contains the other's policy.
+
+### Unlock index
+
+In [ADR-0029](../adr/0029-biometric-unlock-tpm-policy.md), still proposed: one *NV index* per user, one byte that says whether the PIN was entered since the machine started (1) or the session was locked since (0). The TPM marks it unwritten at every start (the attribute `TPMA_NV_CLEAR_STCLEAR`), so after a reboot a fingerprint or face match opens nothing until the PIN is entered again ([spike 0136](../spikes/0136-biometric-match-ties-to-tpm.md)).
 ## The Linux desktop
 
 ### AppArmor
