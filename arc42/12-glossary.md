@@ -186,7 +186,7 @@ In [ADR-0029](../adr/0029-biometric-unlock-tpm-policy.md), still proposed: a sma
 
 ### History key (TPM)
 
-In the amendment of 2026-12-04 to [ADR-0021](../adr/0021-pin-transport.md), still proposed: one keyed-hash key per user, made by the TPM under the user's root key and never given out. The TPM uses it only after the current PIN has opened the root key, to turn each former PIN into an entry of the *PIN history* that cannot be tested without this TPM.
+In the amendment of 2026-12-04 to [ADR-0021](../adr/0021-pin-transport.md), decided but not built yet: one keyed-hash key per user, made by the TPM under the user's root key and never given out. The TPM uses it only after the current PIN has opened the root key, to turn each former PIN into an entry of the *PIN history* that cannot be tested without this TPM.
 
 ### Unlock index
 
@@ -449,7 +449,7 @@ The safe state the *policy* engine enters when a policy file cannot be trusted, 
 
 ### PIN history
 
-The list of fingerprints of the PINs a user has replaced, kept in the user's PIN record, so that a change cannot go back to a former PIN (the policy key `pin.history` says how many are remembered; the default is none). Today a fingerprint is the former PIN put through the same slow function as the PIN itself, under a salt of its own. It opens no key, but a program that can read the record can guess the former PIN from it on any computer, which is why the history is off by default ([ADR-0021](../adr/0021-pin-transport.md), amendment of 2026-11-23). A proposed amendment of 2026-12-04 makes each fingerprint a keyed hash made by the TPM with the *history key*, so a copy of the record cannot be tested anywhere else.
+The list of fingerprints of the PINs a user has replaced, kept in the user's PIN record, so that a change cannot go back to a former PIN (the policy key `pin.history` says how many are remembered; the default is none). Today a fingerprint is the former PIN put through the same slow function as the PIN itself, under a salt of its own. It opens no key, but a program that can read the record can guess the former PIN from it on any computer, which is why the history is off by default ([ADR-0021](../adr/0021-pin-transport.md), amendment of 2026-11-23). The amendment of 2026-12-04, decided but not built yet, makes each fingerprint a keyed hash made by the TPM with the *history key*, so a copy of the record cannot be tested anywhere else.
 
 ### PIN socket
 

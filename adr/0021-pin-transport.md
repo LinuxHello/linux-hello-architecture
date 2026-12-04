@@ -14,7 +14,7 @@ date: 2026-11-15
 
 ## Status
 
-Accepted, 2026-11-15, on the maintainer's decision the same day (proposed 2026-11-15). Amends [ADR-0014](0014-agent-bus.md) for the PIN only. Answers [issue 140](https://github.com/LinuxHello/linux-hello/issues/140). The maintainer chose the dedicated Agent socket (option A below) and accepted decisions 2 to 5 as written. Amendment accepted 2026-11-18, on the maintainer's decision the same day (proposed 2026-11-18): the control call is `ExpectPin(prompt_id)` (see *Amendment 2026-11-18*). Amendment accepted 2026-11-19, on the maintainer's standing approval of the lead's recommendations (proposed 2026-11-19): the parameters of the PIN stretching (see *Amendment 2026-11-19*). Amendment accepted 2026-11-21, on the maintainer's decision the same day (proposed 2026-11-21, option A): when a PIN expires and what happens then (see *Amendment 2026-11-21*). Amendment proposed 2026-12-04: the PIN history is keyed by the TPM (see *Amendment 2026-12-04*), answering [linux-hello issue 353](https://github.com/LinuxHello/linux-hello/issues/353).
+Accepted, 2026-11-15, on the maintainer's decision the same day (proposed 2026-11-15). Amends [ADR-0014](0014-agent-bus.md) for the PIN only. Answers [issue 140](https://github.com/LinuxHello/linux-hello/issues/140). The maintainer chose the dedicated Agent socket (option A below) and accepted decisions 2 to 5 as written. Amendment accepted 2026-11-18, on the maintainer's decision the same day (proposed 2026-11-18): the control call is `ExpectPin(prompt_id)` (see *Amendment 2026-11-18*). Amendment accepted 2026-11-19, on the maintainer's standing approval of the lead's recommendations (proposed 2026-11-19): the parameters of the PIN stretching (see *Amendment 2026-11-19*). Amendment accepted 2026-11-21, on the maintainer's decision the same day (proposed 2026-11-21, option A): when a PIN expires and what happens then (see *Amendment 2026-11-21*). Amendment accepted 2026-12-04, on the maintainer's decision the same day (proposed 2026-12-04, option A): the PIN history is keyed by the TPM (see *Amendment 2026-12-04*), answering [linux-hello issue 353](https://github.com/LinuxHello/linux-hello/issues/353).
 
 ## Context
 
@@ -176,7 +176,7 @@ In plain words: each user's PIN record is a small file in the Agent's state dire
 3. **No migration.** Nothing was released with version 1. A user whose record is version 1 is no longer offered the PIN, signs in with the account password, and an administrator removes the record with `linuxhello-ctl purge --user <name>` so the PIN can be set again. Once a release exists, a change of this scheme needs a migration: after the first right PIN in the old form, the key's authorisation is changed in place to the new value.
 4. **Tests the code names:** `a_pin_record_copied_over_another_users_does_not_open_with_the_copiers_pin`, `a_record_of_the_first_version_is_not_used`, `the_same_pin_stretched_for_another_user_is_another_value`, and `the_result_for_a_known_input_does_not_change`, pinned again for uid 1000.
 
-### Amendment 2026-12-04 (proposed): the PIN history is keyed by the TPM
+### Amendment 2026-12-04 (accepted): the PIN history is keyed by the TPM
 
 The amendment of 2026-11-23 found that the PIN history lets anyone with a copy of a user's record file guess the former PINs on their own computer, and left the fix to a design of its own (point 4 there, linux-hello issue 353). This amendment is that design. It changes what a history entry is, so that a copy of the file is useless without this machine's Trusted Platform Module ([TPM](../arc42/12-glossary.md#tpm-tpm-20), the chip that keeps keys so that no software can copy them), and the TPM lets the history be used only by someone who has just proved the current PIN.
 
@@ -185,11 +185,11 @@ In plain words: today each entry is the former PIN put through Argon2id, the del
 | Option | What an entry is | What a copy of the file allows | Cost |
 | :-- | :-- | :-- | :-- |
 | Today | Argon2id of the former PIN, salt beside it | Guessing every former PIN offline: all six-digit PINs in about 31 hours on one core | Up to 24 stretchings per change |
-| **A. A keyed-hash key in the TPM, under the root key** (proposed) | HMAC, made in the TPM, of the stretched former PIN | Nothing without this machine's TPM and the current PIN | One stretching and one TPM request per change |
+| **A. A keyed-hash key in the TPM, under the root key** (chosen) | HMAC, made in the TPM, of the stretched former PIN | Nothing without this machine's TPM and the current PIN | One stretching and one TPM request per change |
 | B. A software key sealed under the root key | HMAC, made by the Agent, with a key the TPM unseals after the PIN is proved | Nothing without the TPM and the PIN; but the key is in the Agent's memory at every change, and a copy of it opens every entry | One stretching, one TPM request, plus a key to clear from memory |
 | C. Leave it as it is | As today | As today | As today |
 
-Option A is proposed because the key never leaves the TPM, which is what Linux Hello's second invariant asks of keys ("keys sign, never leave"), and it costs the least. Option B gains nothing over it. Option C keeps a known weakness for everyone who switches the history on.
+Option A was chosen because the key never leaves the TPM, which is what Linux Hello's second invariant asks of keys ("keys sign, never leave"), and it costs the least. Option B gains nothing over it. Option C keeps a known weakness for everyone who switches the history on.
 
 1. **The history key.** A keyed-hash key (HMAC with SHA-256), created by the TPM as a child of the user's root key, with these properties: it stays in this TPM and under this parent (`fixedTPM`, `fixedParent`), the TPM chose its secret (`sensitiveDataOrigin`), it only makes keyed hashes (`sign`, not `decrypt`), and its own authorisation is empty, so using it once loaded needs nothing more. It is the same kind of key the TPM provider already makes to prove a PIN (linux-hello pull request 451); this one is kept instead of thrown away. Its two halves, the public part and the private part that only this TPM can open, go into the user's record (`pin-root.toml`) as `history_key`.
 2. **It survives a PIN change.** Changing the PIN gives the root key a new authorisation in place and leaves its children loadable under it, with the new PIN. [Spike 0011](../spikes/0011-tpm-root-key-change-auth.md) tested this for a signing key; the history key is a child in the same way, so the history carries over without being made again.
@@ -212,6 +212,6 @@ Option A is proposed because the key never leaves the TPM, which is what Linux H
 - Stretching changes the stored root-key authorisation: existing blobs and the PIN-change flow of [spike 0011](../spikes/0011-tpm-root-key-change-auth.md) need the salt.
 - Not measured: the cost of the key-derivation function on the target hardware and the latency it adds to a `sudo` prompt.
 - The provider keeps the TPM's last try for itself (amendment of 2026-11-23): near the TPM's limit every PIN check is refused for a while, for everyone, and the account password is used. That is the price of never letting the TPM lock for everyone.
-- With the history keyed by the TPM (amendment of 2026-12-04, proposed), a record with a history is no longer useful on another machine, and a TPM that is cleared or replaced takes the history with it, as it takes the root key.
+- With the history keyed by the TPM (amendment of 2026-12-04), a record with a history is no longer useful on another machine, and a TPM that is cleared or replaced takes the history with it, as it takes the root key.
 
 **Follow-up:** briefs for the socket and its protocol, the stretching, the sessions, and the properties above; model and arc42 changes after acceptance.
