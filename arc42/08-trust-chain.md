@@ -26,7 +26,7 @@ The **PIN is the root**: it unlocks the user's keys in the TPM, the computer's s
 
 *Example:* a four-digit PIN sounds weak, but it is useless away from this computer's TPM, and after five wrong tries (the default) the Agent locks the user for 15 minutes ([policy](08-policy.md)).
 
-**A fingerprint or face.** fprintd, the Linux fingerprint service, and Howdy, the Linux face-recognition program, report a match to the Agent. The match confirms the user instead of the PIN, so the user can touch the sensor rather than type. It is never the root: if the sensor fails or is missing, the PIN is always offered. How a match is tied to the TPM is still open: a match is a yes or no from a program, which the TPM cannot check by itself, and the design forbids turning it into a flag in the Agent's memory (invariant 1 of [linux-hello's AGENTS.md](https://github.com/LinuxHello/linux-hello/blob/main/AGENTS.md#invariants); [linux-hello#136](https://github.com/LinuxHello/linux-hello/issues/136)).
+**A fingerprint or face.** fprintd, the Linux fingerprint service, and Howdy, the Linux face-recognition program, report a match to the Agent. The match confirms the user instead of the PIN, so the user can touch the sensor rather than type. It is never the root: if the sensor fails or is missing, the PIN is always offered. A match is a yes or no from a program, which the TPM cannot check by itself, and the design forbids turning it into a flag in the Agent's memory (invariant 1 of [linux-hello's AGENTS.md](https://github.com/LinuxHello/linux-hello/blob/main/AGENTS.md#invariants)). [ADR-0029](../adr/0029-biometric-unlock-tpm-policy.md), still proposed, ties it to the TPM: the root key gets a policy that a match can satisfy only after the PIN was entered since the machine started and before the next lock or logout, and only with a fresh signature by the Agent's own TPM key. A compromised Agent, fprintd or Howdy can still approve uses inside that window ([linux-hello#136](https://github.com/LinuxHello/linux-hello/issues/136)).
 
 **Passkeys.** The TPM provider keeps each website's passkey as a key under the root key, and the Virtual CTAP Authenticator offers it to browsers as a USB security key would. A passkey is used only after the user is checked and only to sign; the private key never leaves the TPM.
 
@@ -50,6 +50,6 @@ A gentler reset would need a second way into the root key, such as a recovery ke
 
 ## What exists today
 
-Code, not in use: the Agent's per-user counter of wrong PINs exists with tests, but nothing calls it yet. Decided, not built: the root key, the PIN check against the TPM, the PIN change and the reset. Open: how a fingerprint or face match is tied to the TPM ([linux-hello#136](https://github.com/LinuxHello/linux-hello/issues/136)).
+Code, not in use: the Agent's per-user counter of wrong PINs exists with tests, but nothing calls it yet. Decided, not built: the root key, the PIN check against the TPM, the PIN change and the reset. Proposed, shown on a software TPM only: how a fingerprint or face match is tied to the TPM ([ADR-0029](../adr/0029-biometric-unlock-tpm-policy.md); [spike 0136](../spikes/0136-biometric-match-ties-to-tpm.md)).
 
 This chain was first written down as decision LH-1 of the former target architecture; it is now [ADR-0003](../adr/0003-destructive-reset.md).
