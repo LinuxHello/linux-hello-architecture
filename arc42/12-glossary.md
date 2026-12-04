@@ -219,7 +219,7 @@ A Linux program for face recognition with an infrared camera, similar in idea to
 
 ### Infrared (IR) camera
 
-A camera that sees infrared light, used for face recognition because a printed photograph looks different in infrared than a real face. Many laptops have one beside the normal (RGB) camera. Howdy uses the IR camera.
+A camera that sees infrared light, used for face recognition because a printed photograph looks different in infrared than a real face. Many laptops have one beside the normal (RGB) camera. Howdy uses the IR camera. Linux Hello tells an infrared camera from a colour one by its [pixel formats](#pixel-format): an infrared camera delivers greyscale pictures. The face helper checks this when the policy setting `face_requires_ir` is on ([ADR-0023](../adr/0023-pam-module-and-login-failure.md), amendment of 2026-12-04).
 
 ### KCM
 
@@ -323,7 +323,15 @@ The number Linux uses for a user account. The Agent serves all users of the mach
 
 ### V4L2, Video4Linux
 
-The kernel's interface to cameras: each camera appears as one or more device files, `/dev/video0` and so on. Howdy reads the infrared camera through it; Linux Hello itself never opens a camera ([spike 0012](../spikes/0012-camera-rgb-ir-concurrent.md)).
+The kernel's interface to cameras: each camera appears as one or more device files, `/dev/video0` and so on. Howdy reads the infrared camera through it ([spike 0012](../spikes/0012-camera-rgb-ir-concurrent.md)). Linux Hello never reads a picture itself; the face helper only opens the camera to ask for its [pixel formats](#pixel-format), with one [`ioctl`](#ioctl), before Howdy starts ([ADR-0023](../adr/0023-pam-module-and-login-failure.md), amendment of 2026-12-04).
+
+### Pixel format
+
+How a camera encodes a picture, named by four letters: `YUYV` and `MJPG` are colour formats of ordinary webcams, `GREY` (8 bits a pixel) and `Y16` (16 bits) are greyscale. A camera lists the formats it can deliver when asked through V4L2. Infrared cameras deliver greyscale, so a camera that offers no greyscale format is taken not to be an infrared one. This is a property of the camera's driver, not a measurement of light.
+
+### ioctl
+
+A Linux system call by which a program asks a device driver to do something the ordinary read and write calls cannot, here "describe your picture format number 3". The program passes a structure and the driver fills it in. Rust cannot check that the structure has the layout the driver expects, so every `ioctl` is `unsafe` code, which Linux Hello allows only in a few listed modules (invariant 4 of [linux-hello's AGENTS.md](https://github.com/LinuxHello/linux-hello/blob/main/AGENTS.md#invariants)).
 
 ### Wayland, X11
 
