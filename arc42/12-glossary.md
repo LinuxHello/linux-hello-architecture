@@ -147,13 +147,21 @@ A keyed hash: a short value computed from a message and a secret key, which only
 
 A key the TPM will use for signing but never hand out. A program receives signatures, not the key, so even a compromised program cannot copy it.
 
+### NV index
+
+A small storage slot in the TPM's own memory, which survives a reboot and has a password of its own. A program can store a few bytes in it or use it only for its password. Changing that password happens inside the TPM, so no file on disk holds the old one. [Spike 0142](../spikes/0142-revoke-old-root-key-blob.md) tried putting the PIN there, so that a PIN change could not be undone with a copied file. Linux Hello does not use NV indices today.
+
+### Owner authorisation (TPM)
+
+The password of the TPM's owner hierarchy, the part of the TPM that controls its storage, NV indices included. Whoever holds it can create and delete NV indices. On most Linux machines nobody ever sets it, so it is empty and any program that may talk to the TPM holds it. Linux Hello neither sets nor needs it.
+
 ### Portable key
 
 A key that can be copied to another computer, such as a passkey stored in a KeePassXC database that the user syncs between machines. It survives the loss of one computer, but it is a file protected by software, not by a chip. Linux Hello offers it through the *KeePassXC provider*.
 
 ### Root key
 
-In Linux Hello: the one TPM key per user under which all of that user's device-bound passkeys are created. Its authorisation value is the PIN. Changing the PIN changes the authorisation in place and keeps the passkeys ([spike 0011](../spikes/0011-tpm-root-key-change-auth.md)); deleting the root key destroys them all (*destructive reset*).
+In Linux Hello: the one TPM key per user under which all of that user's device-bound passkeys are created. Its authorisation value is the PIN. Changing the PIN changes the authorisation in place and keeps the passkeys ([spike 0011](../spikes/0011-tpm-root-key-change-auth.md)). A copy of the old root-key file still opens with the old PIN, and the TPM cannot revoke it without an owner password ([spike 0142](../spikes/0142-revoke-old-root-key-blob.md)). Deleting the root key destroys the passkeys (*destructive reset*).
 
 ### TPM, TPM 2.0
 
