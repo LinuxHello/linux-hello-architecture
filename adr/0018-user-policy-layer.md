@@ -14,7 +14,7 @@ date: 2026-11-08
 
 ## Status
 
-Accepted, 2026-11-08, on the maintainer's decision the same day: option C (proposed 2026-11-08). Amendment proposed 2026-11-10: what a write refuses, and what a faulty user layer leaves in force (see *Amendment 2026-11-10*); it changes points 3 and 4 and is not accepted yet. Amendment proposed 2026-12-06: a change to the user layer needs the user's PIN (see *Amendment 2026-12-06*); it changes point 2 and is not accepted yet.
+Accepted, 2026-11-08, on the maintainer's decision the same day: option C (proposed 2026-11-08). Amendment proposed 2026-11-10: what a write refuses, and what a faulty user layer leaves in force (see *Amendment 2026-11-10*); it changes points 3 and 4 and is not accepted yet. Amendment accepted 2026-12-06 on the maintainer's decision the same day: a change to the user layer needs the user's PIN (see *Amendment 2026-12-06*); it changes point 2.
 
 ## Context
 
@@ -82,7 +82,7 @@ Follow-ups, once accepted: the properties and tests named in [linux-hello#159](h
 
 ### Amendment 2026-12-06: a change to the user layer needs the PIN
 
-Proposed, for [linux-hello#131](https://github.com/LinuxHello/linux-hello/issues/131). Today the Agent (Linux Hello's system service) checks only *who* calls `SetUserPolicy`: the bus tells it the caller's user id, and a caller may change its own layer. It does not check that the person is at the keyboard. So any program that runs as the user, a browser extension gone bad or a script in a downloaded project, can change that person's security choices without them knowing. The amendment of 2026-11-10 stops such a program from locking the user out. It can still do two things:
+Accepted, 2026-12-06, for [linux-hello#131](https://github.com/LinuxHello/linux-hello/issues/131). Today the Agent (Linux Hello's system service) checks only *who* calls `SetUserPolicy`: the bus tells it the caller's user id, and a caller may change its own layer. It does not check that the person is at the keyboard. So any program that runs as the user, a browser extension gone bad or a script in a downloaded project, can change that person's security choices without them knowing. The amendment of 2026-11-10 stops such a program from locking the user out. It can still do two things:
 
 - **Undo the user's own tightening.** Someone who switched face sign-in off for `sudo` (`[context.sudo] methods = ["pin", "fingerprint"]`) can have that removed by one call with an empty text, and face sign-in works for `sudo` again without them noticing.
 - **Make sign-in harder.** For example, it can switch every biometric method off.

@@ -113,7 +113,7 @@ Test names: `reset_needs_polkit_or_root`, `reset_deletes_what_adr_0003_says_and_
 
 ### 6. What this decision does not change
 
-`SetUserPolicy` still needs no proof of who the caller is; that is [#131](https://github.com/LinuxHello/linux-hello/issues/131), which may later require the PIN as `EnrolFingerprint` does. The amendment of 2026-12-06 to [ADR-0018](0018-user-policy-layer.md) proposes exactly that. The PIN dialog keeps `SetPin`, `ChangePin`, `ExpectPin` and `GetPinRules` as they are.
+`SetUserPolicy` still needs no proof of who the caller is; that is [#131](https://github.com/LinuxHello/linux-hello/issues/131), which may later require the PIN as `EnrolFingerprint` does. The amendment of 2026-12-06 to [ADR-0018](0018-user-policy-layer.md) decides exactly that. The PIN dialog keeps `SetPin`, `ChangePin`, `ExpectPin` and `GetPinRules` as they are.
 
 ## Consequences
 
