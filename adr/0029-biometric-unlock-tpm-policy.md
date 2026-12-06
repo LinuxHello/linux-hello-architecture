@@ -2,7 +2,7 @@
 type: adr
 subject: How a fingerprint or face match is allowed to open a user's TPM root key, and what the TPM itself enforces about it
 artifact: adr
-status: proposed
+status: accepted
 owner: "@atterdag"
 concepts: [tpm, root-key, policy-session, policy-signed, policy-nv, nv-index, clear-stclear, unlock, biometrics, lockout, invariant-1]
 tags: [adr, security, tpm]
@@ -14,7 +14,7 @@ date: 2026-12-04
 
 ## Status
 
-Proposed, 2026-12-04, for [linux-hello#136](https://github.com/LinuxHello/linux-hello/issues/136). The maintainer chose option B on 2026-11-17, with option C as the fallback if B does not hold on a hardware TPM. [Spike 0136](../spikes/0136-biometric-match-ties-to-tpm.md) showed B on a software TPM; the run on a hardware TPM is still open, and this decision becomes *accepted* only after it. If B fails there, the decision is C (see *If B fails on hardware*).
+Accepted, 2026-12-06, on the maintainer's decision (proposed 2026-12-04), for [linux-hello#136](https://github.com/LinuxHello/linux-hello/issues/136). The maintainer chose option B on 2026-11-17, with option C as the fallback if B does not hold on a hardware TPM. [Spike 0136](../spikes/0136-biometric-match-ties-to-tpm.md) showed B on a software TPM. The maintainer accepted the decision before the run on a hardware TPM, which is still open: the code for B may be written now, and the run must pass before that code is released. If B fails there, the decision becomes C (see *If B fails on hardware*) and this record gets an amendment.
 
 ## Context
 
@@ -94,4 +94,4 @@ The hardware run must show, on one real TPM, that the match branch opens R after
 - Every passkey use costs two more TPM commands and one signature by A. The time on hardware is not measured.
 - The Agent must write 0 reliably on lock, logout and suspend; a missed write leaves the window open until the next reboot.
 - The design trusts the Agent, fprintd and Howdy as before. It only removes the trust in everything else.
-- The hardware run has to happen before the code: until it does, this decision is proposed and C stays possible.
+- The hardware run is still open. Until it passes, C stays possible, and the code for B must not be released.
