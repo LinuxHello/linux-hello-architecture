@@ -14,7 +14,7 @@ date: 2026-11-08
 
 ## Status
 
-Accepted, 2026-11-08, on the maintainer's decision the same day: option C (proposed 2026-11-08). Amendment proposed 2026-11-10: what a write refuses, and what a faulty user layer leaves in force (see *Amendment 2026-11-10*); it changes points 3 and 4 and is not accepted yet.
+Accepted, 2026-11-08, on the maintainer's decision the same day: option C (proposed 2026-11-08). Amendment proposed 2026-11-10: what a write refuses, and what a faulty user layer leaves in force (see *Amendment 2026-11-10*); it changes points 3 and 4 and is not accepted yet. Amendment accepted 2026-12-06 on the maintainer's decision the same day: a change to the user layer needs the user's PIN (see *Amendment 2026-12-06*); it changes point 2.
 
 ## Context
 
@@ -79,6 +79,41 @@ Alternatives considered for a faulty user layer:
 Not in this amendment, and still open in [linux-hello#131](https://github.com/LinuxHello/linux-hello/issues/131): a fresh verification before a policy change, an administrator's command to clear one user's layer, and auditing the change.
 
 Follow-ups, once accepted: the properties and tests named in [linux-hello#159](https://github.com/LinuxHello/linux-hello/pull/159) (`user_layer_contradicting_defaults_is_refused_on_write`, `user_policy_that_makes_a_context_unsatisfiable_is_refused_on_write`, `damaged_user_layer_does_not_remove_admin_rules`, `pin_only_state_is_never_weaker_than_the_admin_layer`, `user_layer_cannot_lower_rp_prompt_below_default`); the pin bump in that pull request; the "fails closed: a policy file that does not parse denies every operation except PIN" sentence in [section 8](../arc42/08-crosscutting-concepts.md#layers-and-precedence), which stays true and gains the admin-rules clause.
+
+### Amendment 2026-12-06: a change to the user layer needs the PIN
+
+Accepted, 2026-12-06, for [linux-hello#131](https://github.com/LinuxHello/linux-hello/issues/131). Today the Agent (Linux Hello's system service) checks only *who* calls `SetUserPolicy`: the bus tells it the caller's user id, and a caller may change its own layer. It does not check that the person is at the keyboard. So any program that runs as the user, a browser extension gone bad or a script in a downloaded project, can change that person's security choices without them knowing. The amendment of 2026-11-10 stops such a program from locking the user out. It can still do two things:
+
+- **Undo the user's own tightening.** Someone who switched face sign-in off for `sudo` (`[context.sudo] methods = ["pin", "fingerprint"]`) can have that removed by one call with an empty text, and face sign-in works for `sudo` again without them noticing.
+- **Make sign-in harder.** For example, it can switch every biometric method off.
+
+The person's PIN is what Linux Hello already asks before it changes how that person signs in. It asks for the PIN before it records a finger or a face (`EnrolFingerprint`, `EnrolFace`, [ADR-0027](0027-settings-page-calls.md)) and before it changes the PIN itself. Asking the PIN before the rules for signing in change follows the same rule.
+
+Point 2 becomes:
+
+2. **API.** `GetUserPolicy() -> s` is unchanged: it returns the caller's layer as TOML text, empty when there is none, and needs no PIN, because reading one's own rules lets nobody in. `SetUserPolicy(s prompt_id, s text)` replaces the caller's layer, and an empty text removes it. A *prompt* is the Agent's record of one request that the person answers ([ADR-0014](0014-agent-bus.md)). The call runs in this order:
+   1. **The text is checked first**, as today: a text over 64 KiB or one the strict schema rejects is refused at once (`InvalidArgs`, or `InvalidPolicy` with the parser's message, [ADR-0014](0014-agent-bus.md)). Nothing then waits for a PIN, so a typing mistake costs no PIN entry.
+   2. **The prompt must be the caller's own**, opened by the same connection for the caller's own user. A caller who has no PIN yet is refused with `InvalidArgs`: a layer needs a PIN to protect it, so the person sets the PIN first. One job runs per prompt at a time. These are the checks `ChangePin` makes.
+   3. **The call returns at once.** The caller then announces the PIN with `ExpectPin(prompt_id)` and sends it on the PIN socket, a local socket that only the Agent reads, never on the bus ([ADR-0021](0021-pin-transport.md)). The Agent checks it through the TPM, the chip that holds the keys. A wrong PIN counts toward the user's lockout like any other, and a locked-out user is refused.
+   4. **Only after the right PIN** does the Agent store the text, with the full write check of point 3: no contradiction with the admin layers on disk at that moment, and no context left needing more methods than it allows. That check runs after the PIN because the admin layers can change in between.
+   5. **The end is the prompt's `Result` signal.** It is `success` when the layer is stored or removed, and otherwise `failure`, `cancelled` or `locked-out` with its reason, as for `ChangePin`. A refusal by the full write check in step 4 ends in `failure` and keeps the previous layer.
+
+   The caller's uid still comes from the bus, and there is still no method that reads or sets another user's layer. The administrator clears a user's layer offline with `linuxhello-ctl policy reset --user <name>` ([linux-hello#161](https://github.com/LinuxHello/linux-hello/pull/161)).
+
+Alternatives considered:
+
+| Option | Pros | Cons |
+| :-- | :-- | :-- |
+| Keep the uid check alone | Nothing changes for callers | Any program of the user changes the user's security choices |
+| Ask polkit for the account password, as the reset after a forgotten PIN does ([ADR-0003](0003-destructive-reset.md)) | The person proves who they are without Linux Hello | The account password is not Linux Hello's credential. Its attempts are not counted by the Agent. The reset uses it only because the PIN is gone |
+| Accept a change inside the window after PIN entry that [ADR-0029](0029-biometric-unlock-tpm-policy.md) keeps for biometric matches | No PIN entry for each change | The window is open while the session is unlocked, which is exactly when a rogue program of the user runs. The window is not built yet |
+| **The PIN on each change, as for recording a finger** | The rogue program would need the PIN; the same flow as `EnrolFingerprint` and `ChangePin`; wrong PINs are counted | Every change asks for the PIN; the method's arguments change, so every caller changes |
+
+**Easier (amendment):** a program running as the user can no longer change the user's rules without the user's PIN; the settings page uses the same prompt flow it already uses for fingers and faces; every policy change is now also an audited prompt with a result.
+
+**Harder (amendment):** the arguments of `SetUserPolicy` change, and the one-argument form is refused. Linux Hello has no release yet, so no installed client depends on it, but the settings page and the Agent's tests change with it. A user without a PIN cannot store a layer. A test that only needs a stored layer writes it through the store directly instead of over the bus. `linuxhello-ctl policy edit` (point 5), when it is built, must ask for the PIN the same way.
+
+Follow-ups, once accepted: in `linux-hello`, the Agent's side in [linux-hello#131](https://github.com/LinuxHello/linux-hello/issues/131) and the settings page's side in a separate issue, with the security property and the tests they name.
 
 ## Consequences
 
