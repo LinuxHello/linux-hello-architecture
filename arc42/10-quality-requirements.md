@@ -7,7 +7,7 @@ owner: "@atterdag"
 concepts: [quality, security-properties, performance-budgets, arc42]
 tags: [architecture, arc42]
 sources: ["README.md", "12-glossary.md", "01-introduction-and-goals.md", "../adr/0020-presence-and-verification.md", "../adr/0023-pam-module-and-login-failure.md", "../spikes/0094-virtual-ctap-end-to-end.md", "https://github.com/LinuxHello/linux-hello/blob/main/docs/security/README.md", "https://docs.arc42.org/section-10/"]
-date: 2026-11-17
+date: 2026-12-06
 ---
 
 # 10. Quality requirements
@@ -52,13 +52,13 @@ These three scenarios describe a failure and what the user must see. They follow
 
 ## 10.4 Speed: time budgets
 
-A time budget is the longest a step may take. The budgets below are **targets**: none is measured yet. A budget becomes a requirement once a check measures it and passes; from then on the check fails whenever a change makes the step slower than its budget.
+A time budget is the longest a step may take. The budgets below are **targets**: only L1 is measured so far, and none is yet checked on every change. A budget becomes a requirement once a check measures it and passes; from then on the check fails whenever a change makes the step slower than its budget.
 
-The only measurement so far comes from an experiment: a full passkey sign-in with a software TPM took 0.5 to 1.0 seconds, with one process started per TPM command ([spike 0094](../spikes/0094-virtual-ctap-end-to-end.md)). The real implementation will talk to the TPM from inside one process, so it should be faster.
+The only measurement of a passkey sign-in so far comes from an experiment: a full sign-in with a software TPM took 0.5 to 1.0 seconds, with one process started per TPM command ([spike 0094](../spikes/0094-virtual-ctap-end-to-end.md)). The real implementation will talk to the TPM from inside one process, so it should be faster.
 
 | Id | Step | Budget | Checked by | State |
 | :-- | :-- | :-- | :-- | :-- |
-| L1 | A call to the Agent, such as asking for the state of a sign-in attempt (`GetState`, `ReportState`); 99 of 100 calls must finish within the budget | 5 ms | A benchmark | Not measured. The work on the Agent's request path ([linux-hello#150](https://github.com/LinuxHello/linux-hello/issues/150)) is closed, but no benchmark exists yet |
+| L1 | A call to the Agent, such as asking for the state of a sign-in attempt (`GetState`, `ReportState`); 99 of 100 calls must finish within the budget | 5 ms | The benchmark `make bench` ([benches/latency](https://github.com/LinuxHello/linux-hello/tree/main/crates/linuxhello-agent/benches/latency)) | Measured, not yet enforced. The benchmark times both calls with 1 and with 50 callers at once, with and without the user's policy being changed on disk meanwhile. On a developer computer (2026-12-06) 99 of 100 calls finished within 1.5 ms in every case. The Agent runs there on a private test copy of D-Bus, the message bus that Linux programs use to call each other, without the access rules and AppArmor profile it has when installed, so real times are somewhat longer. The benchmark does not yet run on every pull request; `LH_ENFORCE_BUDGET=1 make bench` makes it fail above 5 ms |
 | L2 | From the moment PAM starts to the moment the prompt shows which method is running | 200 ms | [linux-hello#207](https://github.com/LinuxHello/linux-hello/issues/207) | Not measured |
 | L3 | Fingerprint unlock, from the touch to the open session | 1 s | [linux-hello#208](https://github.com/LinuxHello/linux-hello/issues/208) | Not measured |
 | L4 | Face unlock, from opening the laptop lid to the open session | 2 s | [linux-hello#209](https://github.com/LinuxHello/linux-hello/issues/209) | Not measured |
