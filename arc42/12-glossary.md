@@ -313,6 +313,10 @@ A Linux socket option that tells a server which user id and process are at the o
 
 systemd is the program that starts and supervises the services of a Linux system. A systemd service is a background program it runs, described in a unit file. The Agent is a systemd system service; systemd restarts it if it fails and limits what it may do (its own user, read-only system files, only the TPM device).
 
+### systemd credential
+
+A file that systemd, running as root, copies into a private folder of one service when the service starts (`LoadCredential=`), readable only by that service's account. It lets a service that is not root read one secret file without being given the folder it lives in. Linux Hello tested it for Howdy's face models and does not use it: the face service starts before it knows whose model to load ([spike 0510](../spikes/0510-howdy-as-its-own-user.md)).
+
 ### Tetragon
 
 A tool that watches what processes do in the kernel, through eBPF (small programs the kernel runs safely on its own events), and can report or stop forbidden actions, such as a program other than Linux Hello opening the TPM. Linux Hello ships sample rules for it, but works without it.
