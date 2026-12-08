@@ -45,7 +45,7 @@ These ADRs decide how Linux Hello works. Each row says in one sentence what the 
 
 | ADR | What it decides | Status |
 | :-- | :-- | :-- |
-| [ADR-0005](../adr/0005-provider-path.md) | Linux Hello appears to browsers as a USB security key created in software (a virtual CTAP authenticator), with the TPM and KeePassXC providers behind it, and does not build on credentialsd. The amendment of 2026-12-08 keeps that for the first release. | accepted; amendment of 2026-12-08 proposed |
+| [ADR-0005](../adr/0005-provider-path.md) | Linux Hello appears to browsers as a USB security key created in software (a virtual CTAP authenticator), with the TPM and KeePassXC providers behind it, and does not build on credentialsd. The amendment of 2026-12-08 keeps that for the first release. | accepted |
 | [ADR-0017](../adr/0017-browser-path.md) | In version 1.0 browsers reach Linux Hello only through that virtual security key; Linux Hello ships no browser extension. | accepted |
 | [ADR-0013](../adr/0013-browser-fallback.md) | An earlier plan for a browser extension of Linux Hello's own. | superseded by ADR-0017 |
 | [ADR-0020](../adr/0020-presence-and-verification.md) | A website is told the user was present only after a gesture another program cannot fake, and told the user was verified only for a check made for this request or at most 60 seconds before it. Amends ADR-0017. | accepted |

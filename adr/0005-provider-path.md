@@ -14,7 +14,7 @@ date: 2026-11-08
 
 ## Status
 
-Accepted, 2026-11-01 (option A). Revised 2026-11-07: option D. Revised again 2026-11-08: option B for the first end-to-end test, with no dependency on credentialsd. Amendment proposed 2026-12-08, after [spike 0118](../spikes/0118-real-sites-and-installed-browsers.md), and waiting for the maintainer's decision: option B stays for the first release, and Linux Hello is documented as a security key (see *Amendment 2026-12-08*).
+Accepted, 2026-11-01 (option A). Revised 2026-11-07: option D. Revised again 2026-11-08: option B for the first end-to-end test, with no dependency on credentialsd. Amendment accepted 2026-12-08, on the maintainer's decision the same day (option 1; proposed 2026-12-08, after [spike 0118](../spikes/0118-real-sites-and-installed-browsers.md)): option B stays for the first release, and Linux Hello is documented as a security key (see *Amendment 2026-12-08*).
 
 ## Context
 
@@ -47,9 +47,9 @@ What B costs, accepted for now: browsers treat the device as a roaming security 
 
 Work that does not depend on the provider path continues as before: routing policy, PIN and TPM root key (spike on in-place auth change), PAM and Agent, Plasma prompts.
 
-### Amendment 2026-12-08 (proposed): option B is kept for the first release
+### Amendment 2026-12-08 (accepted): option B is kept for the first release
 
-The decision above chose option B for the *first end-to-end test* and left open whether it is good enough for a real release: "a question the first test answers". [ADR-0017](0017-browser-path.md) set out what to check before release, point 2: the browsers people install, a real website and a hardware TPM. [Spike 0118](../spikes/0118-real-sites-and-installed-browsers.md) ran the browser and website part of that check ([linux-hello#118](https://github.com/LinuxHello/linux-hello/issues/118)). This amendment proposes what follows from it. It is the lead's recommendation and takes effect when the maintainer accepts it.
+The decision above chose option B for the *first end-to-end test* and left open whether it is good enough for a real release: "a question the first test answers". [ADR-0017](0017-browser-path.md) set out what to check before release, point 2: the browsers people install, a real website and a hardware TPM. [Spike 0118](../spikes/0118-real-sites-and-installed-browsers.md) ran the browser and website part of that check ([linux-hello#118](https://github.com/LinuxHello/linux-hello/issues/118)). This amendment records what follows from it. The maintainer accepted option 1 on 2026-12-08.
 
 **What spike 0118 found** (Ubuntu 24.04 test VM, software TPM, 2026-12-08):
 
@@ -65,7 +65,7 @@ The decision above chose option B for the *first end-to-end test* and left open 
 | 2. Add a platform-authenticator path before the first release (an own browser extension, as [ADR-0013](0013-browser-fallback.md) planned, or a credentials portal backend) | Closes the gap for those websites | Large: an extension or a portal backend, store listings, origin checks of our own; the size of the gap it closes is not known |
 | 3. Decide later, after a survey of real websites | Decides on evidence about real websites | Holds a release decision for a survey nobody has scheduled; the answer only changes what option 1 already allows later |
 
-**Recommendation: option 1.**
+**Decision: option 1.**
 
 1. **Option B stays for the first release.** Linux Hello reaches browsers as a roaming security key, as [ADR-0017](0017-browser-path.md) already decides for 1.0.
 2. **The user documentation says so.** It states that Linux Hello appears to websites as a security key, not as a built-in authenticator like Windows Hello or Touch ID, so a website that asks for a built-in authenticator will not offer or accept it. This goes into linux-hello's user documentation before the first release.
