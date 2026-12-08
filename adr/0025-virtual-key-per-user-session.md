@@ -2,7 +2,7 @@
 type: adr
 subject: The virtual security key belongs to one user and exists only while that user's session is in front and unlocked
 artifact: adr
-status: proposed
+status: accepted
 owner: "@atterdag"
 concepts: [virtual-ctap, uhid, hidraw, udev, uaccess, logind, seat, session, fast-user-switching]
 tags: [adr, security, virtual-ctap]
@@ -14,7 +14,7 @@ date: 2026-11-18
 
 ## Status
 
-Proposed, 2026-11-18. Records the design that [spike 0138](../spikes/0138-virtual-ctap-session-binding.md) tested, and answers [linux-hello#138](https://github.com/LinuxHello/linux-hello/issues/138). It amends [ADR-0017](0017-browser-path.md), which made the virtual security key the only way browsers reach Linux Hello in version 1.0. The name of the udev rule file and the convention for the device's `uniq` field become something packages and other programs rely on, so changing them later is hard; that is why this needs the maintainer's decision.
+Accepted, 2026-12-08, on the maintainer's decision the same day, with the rule file renamed from `71-lh-session-key.rules` to `71-linuxhello-session-key.rules` so that it carries the project's name like every other file Linux Hello installs (proposed 2026-11-18). Records the design that [spike 0138](../spikes/0138-virtual-ctap-session-binding.md) tested, and answers [linux-hello#138](https://github.com/LinuxHello/linux-hello/issues/138). It amends [ADR-0017](0017-browser-path.md), which made the virtual security key the only way browsers reach Linux Hello in version 1.0. The name of the udev rule file and the convention for the device's `uniq` field become something packages and other programs rely on, so changing them later is hard; that is why this needs the maintainer's decision.
 
 ## Context
 
@@ -37,7 +37,7 @@ The kernel does not tell the helper which program opened the device file, so the
 **A virtual security key belongs to exactly one user and exists only while that user's session is in front on its seat and not locked.** Concretely:
 
 1. **The helper names the user in the device.** When it creates the device, the uhid helper writes the user's number into the device's `uniq` field (a free text field every HID device has) as `linuxhello-uid-<uid>`, for example `linuxhello-uid-1000`. The kernel passes the field to udev.
-2. **A udev rule gives the device file to that user only.** Linux Hello ships the rule file `71-lh-session-key.rules`. It matches the virtual key by its `uniq` field, sets the owner of the hidraw file to that user number, sets the mode to `0600` (only the owner may read and write) and removes the `uaccess` tag. The file name puts the rule after the stock file `70-uaccess.rules`, which adds the tag; a rule that ran earlier would have to clear the property `ID_SECURITY_TOKEN` instead, and that also removes the tags that the snap packages of Firefox and Chromium need to open a security key. So the rule must run after the stock rules and must keep `ID_SECURITY_TOKEN`.
+2. **A udev rule gives the device file to that user only.** Linux Hello ships the rule file `71-linuxhello-session-key.rules`. It matches the virtual key by its `uniq` field, sets the owner of the hidraw file to that user number, sets the mode to `0600` (only the owner may read and write) and removes the `uaccess` tag. The file name puts the rule after the stock file `70-uaccess.rules`, which adds the tag; a rule that ran earlier would have to clear the property `ID_SECURITY_TOKEN` instead, and that also removes the tags that the snap packages of Firefox and Chromium need to open a security key. So the rule must run after the stock rules and must keep `ID_SECURITY_TOKEN`.
 3. **The Agent decides when the device exists.** The Agent listens to logind on the D-Bus system bus. It asks the helper to create the device when a user's session becomes the one in front on its seat and is not locked. It asks the helper to remove the device when that session locks (logind's `LockedHint` property, which the screen locker sets), leaves the front, or ends. A user always has at most one device.
 4. **A failure removes the device.** The kernel destroys a uhid device as soon as the program that created it closes `/dev/uhid`, so a crash of the helper removes it. When the Agent starts, or restarts after a crash, it creates no device until it has read the current state from logind.
 5. **No seat, no device.** At the login screen no user has a session yet, and a remote session over `ssh` has no seat, so in neither case does the Agent create a device.
