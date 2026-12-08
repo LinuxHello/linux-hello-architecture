@@ -157,6 +157,7 @@ workspace "Linux Hello" "Biometric- and PIN-gated passkeys and secrets for the L
         methodOrch -> authState "Method state and result"
         pinVerifier -> tpm "TPM2 policy auth" "TCTI device"
         faceClient -> faceHelper "Match request for one account; the answer is Howdy's exit status, one byte" "unix socket"
+        faceCamera -> camera "Asks for its picture formats before Howdy starts, when only an infrared camera may count (ADR-0023, amendment 2026-12-04)" "V4L2 ioctl VIDIOC_ENUM_FMT"
         faceHelper -> howdy "Runs the compare script for the account and reads its exit status; runs howdy add to record a model and reads why it failed" "subprocess"
         fingerClient -> fprintd "Verify" "D-Bus"
 
@@ -252,6 +253,10 @@ workspace "Linux Hello" "Biometric- and PIN-gated passkeys and secrets for the L
             autoLayout lr
         }
         component agent "Agent" {
+            include *
+            autoLayout lr
+        }
+        component faceHelper "FaceHelper" {
             include *
             autoLayout lr
         }

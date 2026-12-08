@@ -38,7 +38,7 @@ Linux Hello lets a person sign in to the computer, and to websites with [passkey
 
 Linux Hello has one central service, the Agent, and every other part either asks the Agent or serves it. The reason is that one place must hold the decisions that matter for security: who may sign in, with which method, and when the TPM may use a key. If each part decided on its own, a flaw in any one of them, for instance in the library that the login screen loads, could open the door.
 
-The diagram below shows the ten containers inside the large box "Linux Hello", and the outside programs and people they talk to. Start at the Agent and follow the arrows that end there.
+The diagram below shows the eleven containers inside the large box "Linux Hello", and the outside programs and people they talk to. Start at the Agent and follow the arrows that end there.
 
 ![C4 container view of Linux Hello: the Agent in the middle; pam_linuxhello, the Virtual CTAP Authenticator, Plasma Integration and linuxhello-ctl asking it; the TPM and KeePassXC providers behind the virtual authenticator; the user and admin policy files; and the security profiles](../diagrams/Containers.svg)
 
@@ -49,6 +49,7 @@ The table lists the containers so that you can look one up. The subsections afte
 | Container | What it is, in one sentence | State |
 | :-- | :-- | :-- |
 | [Linux Hello Agent](#linux-hello-agent) | The central background service that decides, keeps the state of every sign-in attempt, and alone checks the PIN against the TPM | Partly built |
+| [Face Helper](#face-helper) | A small program that runs Howdy, the face-recognition program, for the Agent, in a service of its own that has the camera and nothing of the Agent's | Built |
 | [`pam_linuxhello`](#pam_linuxhello-the-pam-module) | The small library that the login screen, the lock screen and `sudo` load to ask the Agent whether a user may sign in | Not built (its configuration snippets are built) |
 | [Virtual CTAP Authenticator](#virtual-ctap-authenticator) | The service that makes Linux Hello look like a USB security key to browsers and apps | Not built (tested as experiments) |
 | [TPM Credential Provider](#tpm-credential-provider) | Creates and uses passkeys whose private keys never leave the TPM | Not built |
@@ -68,6 +69,16 @@ The table lists the containers so that you can look one up. The subsections afte
 **Why a system service and not one per user.** The login screen runs before any user has signed in, so a per-user service would not exist yet when it is needed most ([ADR-0014](../adr/0014-agent-bus.md)).
 
 **State: partly built.** Built and tested: the calls that open, follow and close a prompt and the signals that report it; the bus policy, the systemd unit with its watchdog and the [AppArmor](12-glossary.md#apparmor) profile (the list of files and devices the kernel lets the Agent touch), tested on Ubuntu 24.04 and 26.04 ([section 7](07-deployment-view.md)); the policy engine and the user's own policy layer; the audit log. Code, not in use: the PIN socket and the per-user counter of wrong PINs. Not built: running the methods, the TPM, setup and reset.
+
+### Face Helper
+
+**What it is.** A small program, `linuxhello-face-helper`, that runs [Howdy](12-glossary.md#howdy), the Linux program that recognises a face with an infrared camera, on behalf of the Agent ([face helper](12-glossary.md#face-helper)). systemd starts one copy of it for each request, in a service of its own, when the Agent connects to one of its two sockets.
+
+**What it does.** It answers one request and stops. The Agent sends one line, a word for what it wants and an account name, such as `check anna`, and the helper answers with one byte. The check service, behind `/run/linuxhello-face/face.sock`, checks a face for a sign-in and tells whether a user has a face model; it writes nothing. The recording service, behind `/run/linuxhello-face/enrol.sock`, records and deletes face models, and is the only part of Linux Hello that may write them. When the policy setting `face_requires_ir` asks for an infrared camera, which a printed photograph does not fool as easily, the helper first asks the camera for its picture formats and does not start Howdy unless one of them is greyscale ([ADR-0023](../adr/0023-pam-module-and-login-failure.md), amendment of 2026-12-04).
+
+**Why it is separate from the Agent.** Howdy looks at camera pictures before anyone has signed in, and it is a large Python program that Linux Hello does not write. If the Agent ran it as a child, a flaw in Howdy would reach everything the Agent has: every user's PIN record, the TPM provider and the system bus. The helper's services have the camera and nothing of the Agent's, and only the Agent's group may connect to their sockets, so no other program can make the camera look for a face ([ADR-0023](../adr/0023-pam-module-and-login-failure.md), amendments of 2026-12-01 and 2026-12-02).
+
+**State: built.** Both services, their [AppArmor](12-glossary.md#apparmor) profiles and the infrared check are built, and the helper's tests run against stand-ins for Howdy and the camera. The check service runs as an account of its own, `linuxhello-face`, instead of root (amendment of 2026-12-07). Not yet tested on the project's test machines with a real infrared camera ([linux-hello#273](https://github.com/LinuxHello/linux-hello/issues/273)).
 
 ### pam_linuxhello, the PAM module
 
@@ -146,6 +157,7 @@ If a file cannot be trusted, for example because it does not parse, the Agent fa
 | Container | Path in [linux-hello](https://github.com/LinuxHello/linux-hello) |
 | :-- | :-- |
 | Linux Hello Agent | `crates/linuxhello-agent` |
+| Face Helper | `crates/linuxhello-face-helper`; its systemd units and AppArmor profiles are in `security/` |
 | `pam_linuxhello` | `crates/pam-linuxhello` (the PAM snippets are in its `pam.d/` folder) |
 | Virtual CTAP Authenticator | none yet |
 | TPM Credential Provider | `crates/linuxhello-tpm-provider` (a skeleton) |
@@ -187,6 +199,18 @@ Notice that only two pieces receive anything from outside the Agent: the D-Bus A
 | Reset Coordinator | Carries out the destructive reset after a forgotten PIN, after checking the account password ([ADR-0003](../adr/0003-destructive-reset.md)). | Not built |
 
 The Agent also tells systemd at regular intervals that it is still answering (a [watchdog](12-glossary.md#watchdog)), so that systemd restarts it if it hangs. This is built; it belongs to how the Agent runs, not to a component.
+
+### Face Helper
+
+The diagram shows the one piece of the Face Helper that the model names on its own, and the camera it asks. The rest of the helper, which reads the Agent's request and runs Howdy, is not split into components in the model; its links to the Agent, to Howdy and to AppArmor are in the container diagram in 5.1.
+
+![C4 component view of the Face Helper: the Camera Format Query, which asks the camera for its picture formats before Howdy starts](../diagrams/FaceHelper.svg)
+
+Notice that the Camera Format Query is the only piece drawn: it is the one module of the helper allowed to use `unsafe` Rust, the kind of code the compiler cannot check, so the model names it to keep it in view (invariant 4 of [linux-hello's AGENTS.md](https://github.com/LinuxHello/linux-hello/blob/main/AGENTS.md)).
+
+| Component | What it does | State |
+| :-- | :-- | :-- |
+| Camera Format Query | Asks the camera that Howdy is set up to use which picture formats it delivers, with one system call to the kernel's video interface (an `ioctl` on Video4Linux2). A camera that offers a greyscale format counts as infrared; one that offers only colour formats is refused when `face_requires_ir` is on, and Howdy is not started. When the camera cannot be asked, the face method is unavailable, never allowed. | Built; checked by hand against one infrared camera and two colour webcams |
 
 ### PAM
 
