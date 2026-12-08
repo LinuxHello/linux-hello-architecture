@@ -10,9 +10,13 @@ the ADRs (scripts/build-site.sh). The notes cannot go to it as they are, for two
   `---` turns the whole block into a heading, and the file name derived from it is too long to
   write. The Arc42 copies lose their frontmatter. The ADR copies keep it, because the MADR importer
   reads `status` and `date` from it.
-- A relative link such as `../spikes/0136-...md` has no page on the site. Each relative link is
-  rewritten to the same file on GitHub, so it leads somewhere instead of nowhere. Links inside a
-  page (`#heading`) stay as they are.
+- The generator does not know which page a note became. It reads every link that is not a web
+  address as a path from the root of the site, so `12-glossary.md#adr` and `#adr` both lead
+  nowhere. Each relative link is rewritten to the page the generator makes for its target:
+  an Arc42 section to /<its title, normalised>/, an ADR to /decisions/<its number>/, the ADR index
+  to /decisions/, the Arc42 index to the start page, and a link inside a page to that page. A
+  link to a file that has no page (a spike, a note, workspace.dsl) goes to that file on GitHub.
+  scripts/check-site-links.py checks the result after generation.
 
 It makes a new temporary directory, prints its path as the only line on standard output, and
 writes to it: workspace.dsl (a copy), site.dsl (which extends it with the docs and the ADRs),
@@ -40,33 +44,100 @@ SITE_DSL = """\
 workspace extends workspace.dsl {
     !docs arc42
     !adrs adr madr
+
+    views {
+        properties {
+            // Tables as before; AnchorLink gives every heading an id, so #anchors have a target.
+            "generatr.markdown.flexmark.extensions" "Tables,AnchorLink"
+        }
+    }
 }
 """
 
 
-def rewrite_links(text: str, note_dir: str) -> str:
+HEADING = re.compile(r"^#{1,6}\s+(.+?)\s*#*\s*$", re.M)
+ADR_FILE = re.compile(r"^adr/(\d{4})-[^/]+\.md$")
+# The characters the generator drops from a page name (StringUtilities.kt, normalize()).
+RESERVED = set("|\\?*<\":>+[]/'")
+
+
+def normalize(title: str) -> str:
+    """The generator's page name for a title: lower case, runs of spaces as one dash, no
+    reserved characters (structurizr-site-generatr 1.6.0, StringUtilities.kt)."""
+    name = re.sub(r"\s+", "-", title.lower())
+    return "".join(c for c in name if c not in RESERVED).strip()
+
+
+def plain_title(markdown: str) -> str:
+    """The text of the first heading, without inline markup, as the generator reads it."""
+    m = HEADING.search(markdown)
+    if not m:
+        return "untitled document"
+    text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", m.group(1))  # [text](url) -> text
+    return re.sub(r"[`*_]", "", text).strip()
+
+
+def site_page(repo_path: str, pages: dict) -> str | None:
+    """The site path of the page made from a file of this repository, or None if it has none."""
+    if repo_path == "arc42/README.md":
+        return "/"
+    if repo_path in pages:
+        return pages[repo_path]
+    if repo_path == "adr/README.md":
+        return "/decisions/"
+    m = ADR_FILE.match(repo_path)
+    if m and (ROOT / repo_path).is_file():
+        return f"/decisions/{int(m.group(1))}/"
+    return None
+
+
+def site_anchor(fragment: str) -> str:
+    """GitHub keeps _ in a heading's anchor; the generator's Markdown renderer (flexmark) makes it
+    a dash: `### SO_PEERCRED` is #so_peercred on GitHub and #so-peercred on the site."""
+    return fragment.replace("_", "-")
+
+
+def rewrite_links(text: str, note_path: str, pages: dict) -> str:
+    note_dir = posixpath.dirname(note_path)
+    own = site_page(note_path, pages)
+
     def repl(m: re.Match) -> str:
         target, title = m.group(1), m.group(2)
-        if target.startswith("#") or SCHEME.match(target):
+        if SCHEME.match(target):
             return m.group(0)
-        path, _, anchor = target.partition("#")
+        path, sep, anchor = target.partition("#")
+        fragment = sep + anchor
+        if not path:  # a link inside this page
+            return f"]({own}{site_anchor(fragment)}{title})"
         resolved = posixpath.normpath(posixpath.join(note_dir, path))
         if resolved.startswith(".."):
             return m.group(0)
-        url = REPO_URL + resolved + (("#" + anchor) if anchor else "")
+        page = site_page(resolved, pages)
+        url = page + site_anchor(fragment) if page else REPO_URL + resolved + fragment
         return f"]({url}{title})"
 
     return LINK.sub(repl, text)
 
 
-def stage(src_dir: str, out: Path, keep_frontmatter: bool, pattern: str) -> int:
+def section_pages() -> dict:
+    """Arc42 file -> site path, from each section's first heading, as the generator names it."""
+    pages = {}
+    for note in sorted((ROOT / "arc42").glob("*.md")):
+        if note.name == "README.md":
+            continue
+        body = FRONTMATTER.sub("", note.read_text(encoding="utf-8"), count=1)
+        pages[f"arc42/{note.name}"] = f"/{normalize(plain_title(body))}/"
+    return pages
+
+
+def stage(src_dir: str, out: Path, keep_frontmatter: bool, pattern: str, pages: dict) -> int:
     (out / src_dir).mkdir(parents=True)
     count = 0
     for note in sorted((ROOT / src_dir).glob(pattern)):
         text = note.read_text(encoding="utf-8")
         if not keep_frontmatter:
             text = FRONTMATTER.sub("", text, count=1)
-        text = rewrite_links(text, src_dir)
+        text = rewrite_links(text, f"{src_dir}/{note.name}", pages)
         # The generator makes the first file, in name order, the start page of the site. The Arc42
         # index is the place to start, so it is named to sort first.
         name = "00-index.md" if note.name == "README.md" else note.name
@@ -82,9 +153,10 @@ def main() -> int:
     out = Path(tempfile.mkdtemp(prefix="linuxhello-site-"))
     shutil.copyfile(ROOT / "workspace.dsl", out / "workspace.dsl")
     (out / "site.dsl").write_text(SITE_DSL, encoding="utf-8")
-    sections = stage("arc42", out, keep_frontmatter=False, pattern="*.md")
+    pages = section_pages()
+    sections = stage("arc42", out, keep_frontmatter=False, pattern="*.md", pages=pages)
     # Only the numbered records: adr/README.md is an index, and the importer cannot read it.
-    adrs = stage("adr", out, keep_frontmatter=True, pattern="[0-9][0-9][0-9][0-9]-*.md")
+    adrs = stage("adr", out, keep_frontmatter=True, pattern="[0-9][0-9][0-9][0-9]-*.md", pages=pages)
     print(f"staged {sections} Arc42 notes and {adrs} ADRs", file=sys.stderr)
     print(out)
     return 0
