@@ -25,19 +25,18 @@ if [[ -e "$out" ]] && [[ -n "$(ls -A "$out")" ]]; then echo "$out is not empty" 
 mkdir -p "$out"
 out="$(cd "$out" && pwd)"
 
-stage="$(mktemp -d)"
+stage="$(python3 -I "$root/scripts/stage-site.py")"
 trap 'rm -rf "$stage"' EXIT
-python3 -I "$root/scripts/stage-site.py" "$stage/src"
 
 # The container runs as the caller, so it can read the staged files and the output stays theirs.
 user_args=(--user "$(id -u):$(id -g)")
 [[ "$engine" == podman ]] && user_args=(--userns=keep-id "${user_args[@]}")
 
 "$engine" run --rm "${user_args[@]}" -e HOME=/tmp \
-  -v "$stage/src:/var/model:ro,Z" -v "$out:/out:Z" \
+  -v "$stage:/var/model:ro,Z" -v "$out:/out:Z" \
   "$GENERATR_IMAGE@$GENERATR_DIGEST" \
   generate-site --workspace-file /var/model/site.dsl --default-branch main --branches main \
   --output-dir /out
 
-test -f "$out/index.html" -a -d "$out/main" || { echo "the generator wrote no site to $out" >&2; exit 1; }
+[[ -f "$out/index.html" && -d "$out/main" ]] || { echo "the generator wrote no site to $out" >&2; exit 1; }
 echo "site written to $out (structurizr-site-generatr $GENERATR_TAG)"
