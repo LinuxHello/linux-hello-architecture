@@ -94,7 +94,7 @@ workspace "Linux Hello" "Biometric- and PIN-gated passkeys and secrets for the L
         relyingParties = softwareSystem "Relying parties" "Websites and identity providers" "External"
         apparmor = softwareSystem "AppArmor" "Kernel LSM, mandatory access control" "External"
         tetragon = softwareSystem "Tetragon" "eBPF runtime security (optional)" "External"
-        udev = softwareSystem "udev" "Creates device files and sets who may open them. Linux Hello ships two rules: /dev/uhid for the uhid helper only (spike 0121), and each virtual key's hidraw file for the one user named in its uniq field, without the uaccess tag (71-lh-session-key.rules, ADR-0025, proposed)" "External"
+        udev = softwareSystem "udev" "Creates device files and sets who may open them. Linux Hello ships two rules: /dev/uhid for the uhid helper only (spike 0121), and each virtual key's hidraw file for the one user named in its uniq field, without the uaccess tag (71-linuxhello-session-key.rules, ADR-0025)" "External"
         logind = softwareSystem "systemd-logind" "Tracks sessions and seats: which session is in front on a seat, and whether it is locked (LockedHint)" "External"
         journald = softwareSystem "systemd-journald" "System log" "External"
         logStack = softwareSystem "Log stack" "e.g. Alloy, Loki, Grafana" "External"
