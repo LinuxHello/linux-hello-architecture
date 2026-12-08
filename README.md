@@ -9,7 +9,7 @@ The architecture of [Linux Hello](https://github.com/LinuxHello/linux-hello) at 
 
 The code level stays with the code, in `linux-hello`'s doc comments, and `linux-hello` pins this repository as a submodule to check them against the C4 model. The security properties and the policy semantics also stay in `linux-hello`, because tests and code quote them.
 
-The architecture is also published as a website, generated from this repository on every change to `main`: <https://linuxhello.github.io/linux-hello-architecture/>. It shows the Arc42 sections, the decision records with their status and date, and every C4 view, which you can click through from a system to its containers and components. [structurizr-site-generatr](https://github.com/avisi-cloud/structurizr-site-generatr), an open-source tool that turns a Structurizr workspace into a static website, builds it (`scripts/build-site.sh OUT` builds the same site locally). Links from the site to spikes, notes and other files lead to those files on GitHub.
+The architecture is also published as a website, generated from this repository on every change to `main`: <https://linuxhello.github.io/linux-hello-architecture/>. It shows the Arc42 sections, the decision records with their status and date, and every C4 view, which you can click through from a system to its containers and components. [structurizr-site-generatr](https://github.com/avisi-cloud/structurizr-site-generatr), an open-source tool that turns a Structurizr workspace into a static website, builds it (`scripts/build-site.sh OUT` builds the same site locally). A link between two notes leads to the other note's page on the site; a link to a spike, a design note or another file that has no page leads to that file on GitHub. The build fails when a link inside the site leads to no page or to a heading that is not there (`scripts/check-site-links.py`).
 
 The content moved here from `linux-hello` at commit [`3212f15`](https://github.com/LinuxHello/linux-hello/tree/3212f15/docs) ([#71](https://github.com/LinuxHello/linux-hello/issues/71)). Its earlier history is in `linux-hello`: `git log -- docs/adr docs/architecture docs/spikes`. Issues are tracked in [`linux-hello`](https://github.com/LinuxHello/linux-hello/issues).
 
@@ -24,7 +24,7 @@ The content moved here from `linux-hello` at commit [`3212f15`](https://github.c
 | [spikes/](spikes/README.md) | Spikes that test the assumptions the architecture rests on |
 | [notes/](notes/) | Design notes that are neither an ADR nor a spike: [the UI proposals of November 2026](notes/ui-proposals-2026-11.md), with a mockup image of every proposal for the login screen, the lock screen and the System Settings page; and [the request to KDE](notes/kde-lock-screen-slot-proposal.md) for a slot in Plasma's lock screen where Linux Hello's prompt can sit |
 | [templates/](templates/) | Templates for ADRs, spikes and notes |
-| [scripts/](scripts/) | `check-docs.py` (the `notes` check), `render-diagrams.sh` (the SVGs), the scripts that pick and mirror the pinned Structurizr image (`resolve-image.sh`, `mirror-image.sh`), and `build-site.sh` with `stage-site.py`, which generate the website |
+| [scripts/](scripts/) | `check-docs.py` (the `notes` check), `render-diagrams.sh` (the SVGs), the scripts that pick and mirror the pinned Structurizr image (`resolve-image.sh`, `mirror-image.sh`), and `build-site.sh` with `stage-site.py` and `check-site-links.py`, which generate the website and check its links |
 
 The repository is an Obsidian vault; its settings (`.obsidian/`) are not tracked. Links are relative Markdown links, never wikilinks, so the notes render on GitHub too.
 
@@ -37,7 +37,7 @@ The repository is an Obsidian vault; its settings (`.obsidian/`) are not tracked
 | `dsl` | `workspace.dsl` parses (Structurizr CLI) | yes |
 | `diagrams` | the images in [diagrams/](diagrams/README.md) say the same words as a fresh render of `workspace.dsl` | no: add it to the branch rules after it has run green a few times |
 | `c4-code (advisory)` | `linux-hello`'s crates still name elements of the proposed model | no: the code may follow in its own pull request |
-| `site` | the website builds from `workspace.dsl`, `arc42/` and `adr/`; on `main` the `deploy` job then publishes it on GitHub Pages | no |
+| `site` | the website builds from `workspace.dsl`, `arc42/` and `adr/`, and no link inside it is broken; on `main` the `deploy` job then publishes it on GitHub Pages | no |
 | `Mirror images` | a manual workflow (`workflow_dispatch`) that copies the pinned Structurizr image to `ghcr.io/linuxhello` and checks that it pulls without credentials | no |
 
 ## Contributing

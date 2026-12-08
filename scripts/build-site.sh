@@ -5,7 +5,8 @@
 #
 # Needs: docker or podman, python3. The generator runs in a container from the image pinned below,
 # on a staged copy of workspace.dsl, arc42/ and adr/ (scripts/stage-site.py), so it cannot write
-# into this repository. The site has one branch, main; its start page redirects to main/.
+# into this repository. It fails when a link inside the site is broken (scripts/check-site-links.py).
+# The site has one branch, main; its start page redirects to main/.
 set -euo pipefail
 
 # structurizr-site-generatr 1.6.0, pinned by digest. To move the pin, pull the new tag and copy
@@ -39,4 +40,6 @@ user_args=(--user "$(id -u):$(id -g)")
   --output-dir /out
 
 [[ -f "$out/index.html" && -d "$out/main" ]] || { echo "the generator wrote no site to $out" >&2; exit 1; }
+# Every link inside the site leads to a page, and every #anchor to a heading on it.
+python3 -I "$root/scripts/check-site-links.py" "$out"
 echo "site written to $out (structurizr-site-generatr $GENERATR_TAG)"
