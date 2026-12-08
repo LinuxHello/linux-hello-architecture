@@ -6,7 +6,9 @@
 SITE is the directory scripts/build-site.sh wrote. Every href and src in every page that is not a
 web address is resolved against the page, and must name a file, or a directory that holds
 index.html. A link with #anchor must also find an element with that id (or name) in the target.
-Links to other sites are not followed. Exit status 1 lists each broken link with its page.
+Links to other sites are not followed, with one exception: an image whose address is a file page
+on GitHub (github.com/.../blob/...) is broken, because that page is HTML and no browser can show it
+as an image. Exit status 1 lists each broken link with its page.
 
 KNOWN lists broken links the generator makes from workspace.dsl itself, each with why and how to
 fix it. A known link that is no longer broken is reported, so the list cannot go stale unseen.
@@ -28,6 +30,7 @@ class Page(HTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.links: list[str] = []
+        self.images: list[str] = []
         self.ids: set[str] = set()
 
     def handle_starttag(self, tag, attrs):
@@ -36,6 +39,8 @@ class Page(HTMLParser):
                 continue
             if name in ("href", "src"):
                 self.links.append(value)
+                if tag == "img" and name == "src":
+                    self.images.append(value)
             elif name == "id" or (tag == "a" and name == "name"):
                 self.ids.add(value)
 
@@ -71,6 +76,10 @@ def main() -> int:
     checked = 0
     for page_path in sorted(site.rglob("*.html")):
         page = parse(page_path, cache)
+        for image in page.images:
+            parts = urlsplit(image)
+            if parts.netloc == "github.com" and "/blob/" in parts.path:
+                broken.append((str(page_path.relative_to(site)), image, "an image that is a GitHub page, not an image file"))
         for link in page.links:
             parts = urlsplit(link)
             if parts.scheme or parts.netloc or link.startswith(("data:", "mailto:")):

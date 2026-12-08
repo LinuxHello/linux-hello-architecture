@@ -284,6 +284,20 @@ workspace "Linux Hello" "Biometric- and PIN-gated passkeys and secrets for the L
             include *
             autoLayout lr
         }
+        // Settings for the architecture website (structurizr-site-generatr, scripts/build-site.sh).
+        // Structurizr ignores them; they change no diagram.
+        properties {
+            // Tables as the default; AnchorLink gives every heading an id, so #anchors have a target.
+            "generatr.markdown.flexmark.extensions" "Tables,AnchorLink"
+            // Linux Hello branding (linux-hello-branding, applications.md): a Hello Blue header band
+            // with white text and the white horizontal logo; the brand tile as favicon, in PNG
+            // because the generator takes no SVG favicon. The files are in site/.
+            "generatr.style.colors.primary" "#248de0"
+            "generatr.style.colors.secondary" "#ffffff"
+            "generatr.style.logoPath" "linuxhello-horizontal-white.svg"
+            "generatr.style.faviconPath" "linuxhello-tile-32.png"
+            "generatr.style.customStylesheet" "site.css"
+        }
         styles {
             element "Person" {
                 shape person
