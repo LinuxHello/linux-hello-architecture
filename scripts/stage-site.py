@@ -20,7 +20,7 @@ the ADRs (scripts/build-site.sh). The notes cannot go to it as they are, for two
 
 It makes a new temporary directory, prints its path as the only line on standard output, and
 writes to it: workspace.dsl (a copy), site.dsl (which extends it with the docs and the ADRs),
-arc42/ (with README.md as 00-index.md, the start page) and adr/. Nothing in this repository is changed.
+arc42/ (with README.md as 00-index.md, the start page), adr/ and assets/ (a copy of site/). Nothing in this repository is changed.
 The caller removes the directory. It takes no path argument, so it can write nowhere else.
 """
 
@@ -49,6 +49,14 @@ workspace extends workspace.dsl {
         properties {
             // Tables as before; AnchorLink gives every heading an id, so #anchors have a target.
             "generatr.markdown.flexmark.extensions" "Tables,AnchorLink"
+            // Linux Hello branding: a Hello Blue header band with white text and the white
+            // horizontal logo, the brand tile as favicon, in PNG because
+            // the generator takes no SVG favicon (linux-hello-branding, applications.md).
+            "generatr.style.colors.primary" "#248de0"
+            "generatr.style.colors.secondary" "#ffffff"
+            "generatr.style.logoPath" "linuxhello-horizontal-white.svg"
+            "generatr.style.faviconPath" "linuxhello-tile-32.png"
+            "generatr.style.customStylesheet" "site.css"
         }
     }
 }
@@ -152,6 +160,8 @@ def main() -> int:
         return 2
     out = Path(tempfile.mkdtemp(prefix="linuxhello-site-"))
     shutil.copyfile(ROOT / "workspace.dsl", out / "workspace.dsl")
+    # The site's static files: logo, favicon and stylesheet (site/), passed as --assets-dir.
+    shutil.copytree(ROOT / "site", out / "assets")
     (out / "site.dsl").write_text(SITE_DSL, encoding="utf-8")
     pages = section_pages()
     sections = stage("arc42", out, keep_frontmatter=False, pattern="*.md", pages=pages)
