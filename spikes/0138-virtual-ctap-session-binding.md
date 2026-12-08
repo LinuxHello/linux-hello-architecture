@@ -64,7 +64,7 @@ In one sentence: a virtual key can belong to exactly one user and one active ses
 The design these results support:
 
 - The Agent decides which session owns the device. It creates the device when that session becomes active and unlocked, and ends the device when the session locks, leaves the front, ends, or the Agent restarts. Because the kernel destroys a device when its creator closes `/dev/uhid`, a crash of the helper also ends it.
-- A udev rule `71-lh-session-key.rules` (the shape is in the script) gives the node to the one user named in the `uniq` string. The package must ship it and the helper must put the user number in `uniq`.
+- A udev rule `71-lh-session-key.rules` (named `71-linuxhello-session-key.rules` in ADR-0025 as accepted; the shape is in the script) gives the node to the one user named in the `uniq` string. The package must ship it and the helper must put the user number in `uniq`.
 - The prompt goes to the session that owns the device, because the Agent knows the owner from the same user number.
 - At the login screen no user owns a session, so the Agent creates no device (nothing to test: it is the absence of a call).
 
