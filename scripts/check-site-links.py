@@ -18,12 +18,10 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 
-# (page, link): reason. The diagrams link a container to its component page whenever the container
-# has components, but the generator writes that page only for a container with a component view.
-KNOWN = {
-    ("main/linux-hello/container/index.html", "../component/face-helper/"):
-        "the Face Helper has components but no component view in workspace.dsl; add one to fix",
-}
+# (page, link): reason. Empty today. An entry is for a broken link the generator makes from
+# workspace.dsl itself, such as a diagram that links a container with components but no component
+# view to a component page the generator never writes.
+KNOWN: dict = {}
 
 
 class Page(HTMLParser):
