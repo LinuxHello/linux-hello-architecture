@@ -6,7 +6,7 @@ status: accepted
 owner: "@atterdag"
 concepts: [credentialsd, provider-api, upstream, tpm, keepassxc]
 tags: [adr, upstream]
-sources: ["../spikes/0005-credentialsd-provider-api.md", "../arc42/02-constraints.md", "https://github.com/linux-credentials/credentialsd/issues/26"]
+sources: ["../spikes/0005-credentialsd-provider-api.md", "../spikes/0118-real-sites-and-installed-browsers.md", "0017-browser-path.md", "../arc42/02-constraints.md", "https://github.com/linux-credentials/credentialsd/issues/26"]
 date: 2026-11-08
 ---
 
@@ -14,7 +14,7 @@ date: 2026-11-08
 
 ## Status
 
-Accepted, 2026-11-01 (option A). Revised 2026-11-07: option D. Revised again 2026-11-08: option B for the first end-to-end test, with no dependency on credentialsd.
+Accepted, 2026-11-01 (option A). Revised 2026-11-07: option D. Revised again 2026-11-08: option B for the first end-to-end test, with no dependency on credentialsd. Amendment proposed 2026-12-08, after [spike 0118](../spikes/0118-real-sites-and-installed-browsers.md), and waiting for the maintainer's decision: option B stays for the first release, and Linux Hello is documented as a security key (see *Amendment 2026-12-08*).
 
 ## Context
 
@@ -46,6 +46,35 @@ What B costs, accepted for now: browsers treat the device as a roaming security 
 [credentialsd#26](https://github.com/linux-credentials/credentialsd/issues/26) is no longer on the critical path. The offer made there on 2026-11-01 is not pursued, and no answer is awaited.
 
 Work that does not depend on the provider path continues as before: routing policy, PIN and TPM root key (spike on in-place auth change), PAM and Agent, Plasma prompts.
+
+### Amendment 2026-12-08 (proposed): option B is kept for the first release
+
+The decision above chose option B for the *first end-to-end test* and left open whether it is good enough for a real release: "a question the first test answers". [ADR-0017](0017-browser-path.md) set out what to check before release, point 2: the browsers people install, a real website and a hardware TPM. [Spike 0118](../spikes/0118-real-sites-and-installed-browsers.md) ran the browser and website part of that check ([linux-hello#118](https://github.com/LinuxHello/linux-hello/issues/118)). This amendment proposes what follows from it. It is the lead's recommendation and takes effect when the maintainer accepts it.
+
+**What spike 0118 found** (Ubuntu 24.04 test VM, software TPM, 2026-12-08):
+
+- **It works where a website accepts any authenticator.** On webauthn.io and the Yubico WebAuthn demo, Linux Hello's virtual authenticator registered a passkey and signed in with it in Chrome stable, Chromium as a Snap and as a Flatpak, and Firefox as a Snap: one prompt and one signature each time. No browser package needed a change, a setting or a permission.
+- **It is never a platform authenticator.** A *platform authenticator* is one built into the computer, as Windows Hello and Touch ID are; a *roaming* one is a separate key, such as a USB security key. Every browser tested reports that no platform authenticator is present (`isUserVerifyingPlatformAuthenticatorAvailable()` is `false`). A website that asks for a platform authenticator gets nothing from Linux Hello; the Chromium browsers say "Your device can't be used with this site".
+- **Not known:** how many real websites ask for a platform authenticator, or offer passkeys only when one is present. The test sites let the user choose. No real website with a real account was tried.
+
+**The options:**
+
+| Option | Pros | Cons |
+| :-- | :-- | :-- |
+| **1. Keep option B for the first release**, and say in the user documentation that Linux Hello works as a security key | Nothing to build beyond what is planned; works today in every browser tested; the gap is described, not hidden | Websites that want a platform authenticator will not use Linux Hello, and users may not understand why |
+| 2. Add a platform-authenticator path before the first release (an own browser extension, as [ADR-0013](0013-browser-fallback.md) planned, or a credentials portal backend) | Closes the gap for those websites | Large: an extension or a portal backend, store listings, origin checks of our own; the size of the gap it closes is not known |
+| 3. Decide later, after a survey of real websites | Decides on evidence about real websites | Holds a release decision for a survey nobody has scheduled; the answer only changes what option 1 already allows later |
+
+**Recommendation: option 1.**
+
+1. **Option B stays for the first release.** Linux Hello reaches browsers as a roaming security key, as [ADR-0017](0017-browser-path.md) already decides for 1.0.
+2. **The user documentation says so.** It states that Linux Hello appears to websites as a security key, not as a built-in authenticator like Windows Hello or Touch ID, so a website that asks for a built-in authenticator will not offer or accept it. This goes into linux-hello's user documentation before the first release.
+3. **When to revisit.** A platform-authenticator path returns as a new ADR, as the decision above already foresees, when real websites that users need are shown to refuse a security key or to offer passkeys only to a platform authenticator. Reports from users of the first release are the expected source.
+4. **Not settled by this amendment:** the hardware TPM part of ADR-0017's check. It belongs to the budget check [linux-hello#210](https://github.com/LinuxHello/linux-hello/issues/210); [spike 0154](../spikes/0154-tpm-cost-per-passkey-assertion.md) measured one firmware TPM, where a sign-in took 1091 ms at best against a 700 ms budget.
+
+**What this amendment makes easier:** the first release needs no browser extension, portal backend or store listing; the provider path is settled, so work can go to the remaining pieces ADR-0017 lists for 1.0.
+
+**What it makes harder:** some websites will not use Linux Hello, and how many is not known; the user documentation has to explain the difference between a security key and a built-in authenticator in plain words; a later platform-authenticator path still costs a migration, as the decision above already notes.
 
 ## Consequences
 
