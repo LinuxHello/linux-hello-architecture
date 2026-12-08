@@ -36,7 +36,8 @@ user_args=(--user "$(id -u):$(id -g)")
 "$engine" run --rm "${user_args[@]}" -e HOME=/tmp \
   -v "$stage:/var/model:ro,Z" -v "$out:/out:Z" \
   "$GENERATR_IMAGE@$GENERATR_DIGEST" \
-  generate-site --workspace-file /var/model/site.dsl --default-branch main --branches main \
+  generate-site --workspace-file /var/model/site.dsl --assets-dir /var/model/assets \
+  --default-branch main --branches main \
   --output-dir /out
 
 [[ -f "$out/index.html" && -d "$out/main" ]] || { echo "the generator wrote no site to $out" >&2; exit 1; }

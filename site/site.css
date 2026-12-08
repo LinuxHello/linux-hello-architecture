@@ -1,0 +1,45 @@
+/* Linux Hello branding for the architecture website (scripts/build-site.sh).
+ * Colours and font stacks from tokens/tokens.css in linux-hello-branding; keep them in step.
+ * The generator's own style-branding.css paints the header band and the active menu item in one
+ * colour (generatr.style.colors.primary). This file gives the active menu item a darker blue, so
+ * its white text keeps a contrast of 4.5:1 (white on Hello Blue is 3.5:1, enough only for large
+ * text, colour.md). The C4 diagrams keep Structurizr's own colours, as applications.md asks. */
+:root {
+  --lh-blue: #248de0;
+  --lh-blue-600: #1c7ac5;
+  --lh-blue-800: #155c95;
+  --lh-shadow: #1f2e45;
+  --lh-font-text: "Noto Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --lh-font-code: "Noto Sans Mono", "Hack", ui-monospace, "DejaVu Sans Mono", monospace;
+}
+
+body {
+  font-family: var(--lh-font-text);
+}
+
+code, pre, kbd, samp {
+  font-family: var(--lh-font-code);
+}
+
+/* The logo SVG has a viewBox but no width or height. Bulma's max-width: 100% in a flex item
+ * collapses it to zero width, so it gets an explicit height and a width from its proportions. */
+.navbar .navbar-brand img {
+  height: 2.25rem;
+  width: auto;
+  max-width: none;
+  max-height: none;
+}
+
+/* The logo already reads "LinuxHello" and carries alt="Linux Hello"; the text title after it
+ * would say the same twice. */
+.navbar .navbar-brand .navbar-item + .navbar-item {
+  display: none;
+}
+
+.menu .has-site-branding a.is-active {
+  background-color: var(--lh-blue-600) !important;
+}
+
+.content a:not(.button) {
+  color: var(--lh-blue-600);
+}
