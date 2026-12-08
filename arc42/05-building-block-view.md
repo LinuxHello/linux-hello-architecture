@@ -20,7 +20,7 @@ This section answers the question: which parts is Linux Hello made of, what does
 
 The parts are described with the [C4 model](12-glossary.md#c4-model), a way to draw software at several levels of detail, like maps at different scales:
 
-- A **container** is a part that runs or is stored on its own: a background service, a library that another program loads, a command-line tool, a set of files. It has nothing to do with Docker containers. [Section 5.1](#51-level-1-containers) describes the ten containers of Linux Hello.
+- A **container** is a part that runs or is stored on its own: a background service, a library that another program loads, a command-line tool, a set of files. It has nothing to do with Docker containers. [Section 5.1](#51-level-1-containers) describes the eleven containers of Linux Hello.
 - A **component** is a piece inside one container, such as the part of the Agent that checks a PIN. [Section 5.2](#52-level-2-components) shows the components of each container.
 - The **code** is the lowest level. It is not drawn; [section 5.3](#53-level-3-code) says why.
 
