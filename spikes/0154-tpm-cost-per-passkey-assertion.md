@@ -13,7 +13,7 @@ issue: https://github.com/LinuxHello/linux-hello/issues/154
 
 # Spike 0154: the TPM cost of one passkey sign-in
 
-This note is about how much TPM work one passkey sign-in takes, and how to arrange that work so it fits its time budget. After reading it you know which TPM commands a sign-in needs, what each cost on two software TPMs and on one computer's firmware TPM, which arrangement uses the fewest, two limits of the TPM that rule one arrangement out, and that on the firmware TPM measured no arrangement meets the budget. A discrete TPM has not been measured.
+This note is about how much TPM work one passkey sign-in takes, and how to arrange that work so it fits its time budget. After reading it you know which TPM commands a sign-in needs, what each cost on two software TPMs and on one computer's firmware TPM, which arrangement is fastest, two limits of the TPM that rule one arrangement out, where the time goes on a real TPM (the kernel's resource manager, not the TPM's cryptography), and that on the firmware TPM measured no arrangement meets the budget. A discrete TPM has not been measured.
 
 ## Question
 
@@ -35,7 +35,7 @@ The issue asked for runs on a firmware TPM and a discrete TPM. The lead never ru
 
 **The tool.** `make tpm-cost` in the maintainer's workstation repository builds `tpm-cost`, a small Rust program that uses the same TPM library as Linux Hello's provider (`tss-esapi`, at the revision linux-hello pins) and the provider's own key templates. It makes R, H and C once, as enrolment and registering a passkey would, then times every TPM command of a sign-in, ten sign-ins per arrangement. Every TPM command runs in a *salted session* with encrypted parameters, as the provider's do: a session is a TPM object that proves passwords without sending them in the clear and encrypts what crosses the wire.
 
-**Four arrangements:**
+**Five arrangements:**
 
 | | What happens for each sign-in |
 | :-- | :-- |
@@ -43,8 +43,9 @@ The issue asked for runs on a firmware TPM and a discrete TPM. The lead never ru
 | B | R and H stay loaded while the session is unlocked; load C, sign, flush C. |
 | C | R and H are saved once with `ContextSave` (the TPM hands out an encrypted copy of a loaded key, quicker to bring back than a fresh load); for each sign-in, bring them back with `ContextLoad`, then as A. |
 | D | As C, with **one** session for the HMAC, the load of C and the signature, kept open between commands (`continueSession`). |
+| E | As D, with the storage primary flushed as soon as R's context is saved. Nothing in a sign-in needs the primary once R comes back by `ContextLoad`, so no object stays loaded between sign-ins. |
 
-It also tried two sign-ins at the same time over two connections, and counted how many credential keys could be loaded side by side.
+It also tried two sign-ins at the same time over two connections, counted how many credential keys could be loaded side by side, and timed `GetRandom`, a command that uses no key, with 0, 1, 2 and 3 objects loaded on the connection. With nothing else changing, the difference between those four times is what each loaded object costs a command.
 
 **Safety on a real TPM.** The tool makes only transient objects and flushes all of them; it makes nothing permanent (no `EvictControl`, no [NV index](../arc42/12-glossary.md#nv-index)), and it never sends a wrong password, so the TPM's lockout counter does not move. It refuses a real TPM unless told so explicitly (`HARDWARE=yes`).
 
@@ -72,28 +73,40 @@ It also tried two sign-ins at the same time over two connections, and counted ho
 | A, load everything, one session per command | 16 | 26.5 ms | 1030 ms | 2983 ms |
 | B, R and H kept loaded | refused | refused | refused | refused |
 | C, ContextLoad R and H | 14 | 17.1 ms | 810 ms | 2490 ms |
-| D, as C with one session | 10 | 11.7 ms | 580 ms | **1761 ms** |
+| D, as C with one session | 10 | 11.7 ms | 580 ms | 1761 ms |
+| E, as D with the primary flushed | 10 | 11.4 ms | 344 ms | **1091 ms** |
 
-The budget is 700 ms. On the firmware TPM even D takes 2.5 times that, and Firefox, which asks the authenticator twice per sign-in, would wait about 3.5 s. The spread was small: the slowest of ten D sign-ins took 1797 ms.
+The budget is 700 ms. On the firmware TPM even E, the fastest, takes about 1.6 times that, and Firefox, which asks the authenticator twice per sign-in, would wait about 2.2 s. The spread was small: the slowest of ten E sign-ins took 1106 ms. The firmware TPM's figures for A to D come from two runs that agree within 4 % (D: 1761 and 1701 ms); E and the `GetRandom` figures below come from the second run. The VM's figures for E are from a run of five sign-ins.
 
 Per command in the VM, from the run of arrangement A: Load R 134 ms, Load H 68, HMAC 69, Load C 68, Sign 69, StartAuthSession 64, FlushContext 35 to 61 (closing a used session also 61). On the socket swtpm every command took 0.1 to 4 ms.
 
 Per command on the firmware TPM (median ms):
 
-| Command | A | D |
-| :-- | --: | --: |
-| Load R (A) or ContextLoad R (D) | 329 | 121 |
-| Load H (A) or ContextLoad H (D) | 176 | 181 |
-| StartAuthSession, salted | 206 | 207 |
-| HMAC | 201 | 201 |
-| FlushContext H | 153 | 164 |
-| Load C | 176 | 175 |
-| Sign | 203 | 203 |
-| FlushContext C | 153 | 153 |
-| FlushContext R | 92 | 92 |
-| Close a used session | 189 | 189 |
+| Command | A | D | E |
+| :-- | --: | --: | --: |
+| Load R (A) or ContextLoad R (D, E) | 329 | 121 | 60 |
+| Load H (A) or ContextLoad H (D, E) | 176 | 181 | 120 |
+| StartAuthSession, salted | 206 | 207 | 147 |
+| HMAC | 201 | 201 | 140 |
+| FlushContext H | 153 | 164 | 103 |
+| Load C | 176 | 175 | 115 |
+| Sign | 203 | 203 | 142 |
+| FlushContext C | 153 | 153 | 93 |
+| FlushContext R | 92 | 92 | 32 |
+| Close a used session | 189 | 189 | 129 |
 
-**Every command costs about 100 to 200 ms through the resource manager, even one without cryptography** (an inference from the figures; the TPM's own time and the resource manager's were not measured apart). `FlushContext` only discards a loaded object, yet it took 92 ms when two objects were loaded on the connection (the primary and R), 153 ms with three, and 189 ms for a session with three objects loaded. The resource manager restores each loaded object before every command and saves it again after (see B below), so every object a connection keeps loaded adds about 60 ms to every command on this TPM. The VM shows the same pattern at a smaller scale (35 ms with two objects, 61 with three). The earlier reading of the VM figures, that the emulated device caused most of the time, is withdrawn: the resource manager's work explains it better. What carries over between TPMs is the *number* of commands *and* the number of objects kept loaded while they run.
+E differs from D in one thing only, the primary not being loaded, and every one of its commands is about 60 ms cheaper.
+
+**Almost all of that time is the kernel's resource manager, not the TPM's own work.** `GetRandom`, which uses no key, took:
+
+| Objects loaded on the connection | swtpm, socket | VM, `/dev/tpmrm0` | Firmware TPM, `/dev/tpmrm0` |
+| --: | --: | --: | --: |
+| 0 | 0.1 ms | 1.4 ms | 1.3 ms |
+| 1 | 0.1 ms | 23.4 ms | 61.4 ms |
+| 2 | | | 123.5 ms |
+| 3 | | | 181.8 ms |
+
+On the firmware TPM each loaded object adds 60 ms to every command, in a straight line; the command itself takes about 1 ms. The resource manager restores every object a connection has loaded before each command and saves it again after (see B below), and on this TPM restoring and saving one object takes about 60 ms. Over a socket, with no resource manager, the number of objects makes no difference. This settles what the first run could only infer. It also withdraws the earlier reading of the VM figures, that the emulated device caused most of their time: the VM shows the same effect, at 22 ms per object. An open *session* is saved and restored too, but costs less: in E, the HMAC runs with R, H and the session loaded and takes 140 ms, about 20 ms more than the two keys alone explain (an inference from the per-command figures, not measured apart). What carries over between TPMs is therefore the *number* of commands times the *number* of objects loaded while they run.
 
 **Closing a session is a command of its own.** The provider ends every session after the one command it was made for. With the TSS library's defaults the TPM keeps the session open until then, so each such session costs two extra round trips: open it, close it. Over the socket that is invisible (0.1 ms); through the resource manager in the VM it was 61 ms each, four times per sign-in in arrangement A.
 
@@ -105,15 +118,18 @@ Per command on the firmware TPM (median ms):
 
 ## Answer
 
-**Use arrangement D and rule out B, on every TPM measured. On the one firmware TPM measured, D still takes 1761 ms, 2.5 times the 700 ms budget L5. As things stand, L5 is not met on that TPM.**
+**Use arrangement E and rule out B. On the one firmware TPM measured, E takes 1091 ms, about 1.6 times the 700 ms budget L5, so L5 is not met there. Nearly all of the time is the kernel's resource manager saving and restoring loaded objects, about 60 ms per object per command; the TPM's own work is small. Do not change L5 or the design on this one TPM: measure a discrete TPM first, then decide.**
 
-- **Use D**: after the PIN unlocks the session, save R's and H's contexts once; for each sign-in, bring them back with `ContextLoad`, compute the HMAC, flush H **before** loading C, sign, and flush C and R, all in one salted session kept open for the sign-in. That is 10 TPM commands instead of A's 16, and it never needs more than three loaded objects, the primary included.
+- **Use E**: after the PIN unlocks the session, save R's and H's contexts once and flush the primary; for each sign-in, bring R and H back with `ContextLoad`, compute the HMAC, flush H **before** loading C, sign, and flush C and R, all in one salted session kept open for the sign-in. That is 10 TPM commands instead of A's 16, with never more than two keys and one session loaded at once. On the firmware TPM it is 610 ms faster than D and 1.9 s faster than A.
 - **Do not keep R and H loaded (B).** It needs four object slots, and a TPM may have only three. The resource manager does not lift that limit for one connection.
 - **Flush H before loading C, in every arrangement.** With the primary, R and H loaded, a TPM with three slots cannot load or even create C. Enrolment must do the same.
 - **Two requests at once are safe** through `/dev/tpmrm0`: both succeed, at about twice the time each.
-- **D does not meet 700 ms on the firmware TPM measured** (1761 ms). Fewer commands alone cannot close the gap: even D's 10 commands cost about 175 ms each.
-- **Keep as few objects loaded as possible while a sign-in runs**, since each one adds to every command through the resource manager. D does not need the primary once R's context is saved, yet the tool kept it loaded throughout. How much flushing it saves has not been measured; on the figures above it could be about 60 ms per command, roughly 600 ms per sign-in (an estimate).
-- **Before changing L5 or the design, measure two things** (a follow-up, not done here): D with the primary flushed, and the same commands on `/dev/tpm0`, the TPM without the resource manager (needs root), to split the TPM's own time from the resource manager's. Then decide whether L5 is achievable on firmware TPMs or should be revised.
+- **Keep as few objects loaded as possible while a sign-in runs.** Through the resource manager every loaded object, a session included, costs every command its save and restore. This is the rule E follows; any later change to the sign-in should be judged by commands times loaded objects, not by commands alone.
+- **E does not meet 700 ms on the firmware TPM measured** (1091 ms). The remaining time is mostly the resource manager's, and the provider cannot avoid it: `/dev/tpmrm0` is how a program shares the TPM with others, and the user-space resource manager (`tpm2-abrmd`) saves and restores objects in the same way (an assumption, not measured).
+- **What could close the gap, for the maintainer to weigh (the recommendation above is the last of these):**
+  - *Accept a different budget on firmware TPMs.* L5 was set before any measurement. 1.1 s per sign-in is noticeable but works.
+  - *Fewer objects per command.* For example, C's password could come from somewhere other than an HMAC in the TPM, removing H and two commands. That changes the key design of [spike 0119](0119-rp-bound-credential-keys.md) and needs an ADR.
+  - *Measure first.* A discrete TPM may save and restore objects faster or slower than this firmware TPM; the decision should rest on more than one TPM.
 
 ### Tests the TPM Key Service should get
 
@@ -126,17 +142,17 @@ From the failure cases above, for the provider when it signs passkeys:
 ### Not covered
 
 - **A discrete TPM** (a separate chip). Only one firmware TPM was measured; other firmware TPMs may differ.
-- **The TPM without the resource manager** (`/dev/tpm0`), and **D with the primary flushed**: see the Answer.
+- **The TPM without the resource manager** (`/dev/tpm0`). Not run: without a resource manager, nothing flushes what a failed run leaves loaded, which could fill a slot of the TPM until a reboot. The `GetRandom` measurement answers the same question without that risk.
 - **Suspend and resume**, and whether saved contexts survive them (the specification says contexts survive a suspend that saves the TPM's state and not a reboot). Not tried.
 - **The provider itself**: it does not sign passkeys yet. The tool follows the planned sequence with the provider's templates, not the provider's code.
 
 ### Reproduce
 
-In the workstation repository:
+In the workstation repository (arrangement E and the `GetRandom` measurement come with [workstation#106](https://github.com/LinuxHello/linux-hello-workstation/pull/106)):
 
 ```sh
 make tpm-cost                                         # a fresh software TPM, started and stopped by the script
 make tpm-cost TCTI=device:/dev/tpmrm0 HARDWARE=yes    # this machine's TPM (needs the tss group, or sudo)
 ```
 
-In one sentence: a passkey sign-in can be done in 10 TPM commands with no more than three keys loaded at a time, which is the arrangement to use, but on the firmware TPM measured even that takes 1761 ms against a 700 ms budget, so the next step is to measure where that time goes before deciding whether to change the design or the budget.
+In one sentence: a passkey sign-in should load as few objects as possible, because through the kernel's resource manager every loaded object costs every command about 60 ms on the firmware TPM measured, and the best arrangement (E, 10 commands, the primary flushed) still takes 1091 ms against a 700 ms budget, so a discrete TPM should be measured before the budget or the design changes.
