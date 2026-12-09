@@ -186,7 +186,7 @@ workspace "Linux Hello" "Biometric- and PIN-gated passkeys and secrets for the L
         tpmProviderApi -> credStore "Looks up the wrapped key of a credential"
         dbusApi -> credStore "Finds a site's passkeys for a request with no allow list, and resolves the handles in an allow list (spike 0120)"
         unlockState -> logind "Follows which session is in front and whether it is locked (ADR-0025)" "D-Bus"
-        unlockState -> ctapHelper "Asks it to create the virtual key for the user whose session is in front and unlocked, and to remove it on lock, switch or logout (ADR-0025)" "D-Bus: CreateKey and RemoveKey, callable only by the Agent's account (ADR-0030)"
+        unlockState -> ctapKeyInterface "Asks it to create the virtual key for the user whose session is in front and unlocked, and to remove it on lock, switch or logout (ADR-0025)" "D-Bus: CreateKey and RemoveKey, callable only by the Agent's account (ADR-0030)"
         udev -> ctapHelper "Applies Linux Hello's rules to the devices the helper creates: /dev/uhid for the helper only, each virtual key's hidraw file for its one owner (ADR-0025)" "udev rules"
         tpmProviderApi -> tpmKeys "Sign assertion"
         tpmKeys -> tpmFfi "ESAPI calls"
@@ -271,6 +271,10 @@ workspace "Linux Hello" "Biometric- and PIN-gated passkeys and secrets for the L
             autoLayout lr
         }
         component kpxcBridge "KeePassXCBridge" {
+            include *
+            autoLayout lr
+        }
+        component ctapHelper "VirtualCTAP" {
             include *
             autoLayout lr
         }

@@ -18,7 +18,7 @@ Every file here is generated from [workspace.dsl](../workspace.dsl), which stays
 | :-- | :-- | :-- |
 | [Context.svg](Context.svg) | `systemContext linuxHello "Context"` | [Section 3](../arc42/03-context-and-scope.md) |
 | [Containers.svg](Containers.svg) | `container linuxHello "Containers"` | [Section 5.1](../arc42/05-building-block-view.md#51-level-1-containers) |
-| [Agent.svg](Agent.svg), [FaceHelper.svg](FaceHelper.svg), [PAM.svg](PAM.svg), [TPMProvider.svg](TPMProvider.svg), [KeePassXCBridge.svg](KeePassXCBridge.svg), [Plasma.svg](Plasma.svg), [CLI.svg](CLI.svg), [SecurityProfiles.svg](SecurityProfiles.svg) | one component view per container | [Section 5.2](../arc42/05-building-block-view.md#52-level-2-components) |
+| [Agent.svg](Agent.svg), [FaceHelper.svg](FaceHelper.svg), [PAM.svg](PAM.svg), [TPMProvider.svg](TPMProvider.svg), [KeePassXCBridge.svg](KeePassXCBridge.svg), [VirtualCTAP.svg](VirtualCTAP.svg), [Plasma.svg](Plasma.svg), [CLI.svg](CLI.svg), [SecurityProfiles.svg](SecurityProfiles.svg) | one component view per container | [Section 5.2](../arc42/05-building-block-view.md#52-level-2-components) |
 
 The diagrams are large because the auto-layout spreads each view over many ranks. They are vector images: open one on its own to zoom.
 
