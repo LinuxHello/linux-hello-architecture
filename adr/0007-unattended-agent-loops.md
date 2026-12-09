@@ -61,7 +61,7 @@ A systemd user timer on the maintainer's workstation runs a loop script around t
 
 ### Sign-off and signatures
 
-Unattended commits carry **no `Signed-off-by:`** and need no commit signature, because nobody has reviewed them when they are made. The maintainer certifies them at merge, as for the lead's and Copilot's commits ([AGENTS.md, Copilot suggestions and the DCO](https://github.com/LinuxHello/linux-hello/blob/main/AGENTS.md#copilot-suggestions-and-the-dco)). The commit on `main` is GitHub's signed squash commit, so the ruleset's signature requirement on `main` still holds. Runs started by hand while the maintainer watches may still sign off.
+Unattended commits carry **no `Signed-off-by:`** and need no commit signature, because nobody has reviewed them when they are made. The maintainer certifies them at merge, as for the lead's and Copilot's commits ([AGENTS.md, Certification under the DCO](https://github.com/LinuxHello/linux-hello/blob/main/AGENTS.md#certification-under-the-dco), [ADR-0031](0031-lead-works-under-standing-rules.md)). The commit on `main` is GitHub's signed squash commit, and the dco check on `main` requires the maintainer's Signed-off-by on it. Runs started by hand while the maintainer watches may still sign off.
 
 ### Harness by evidence
 

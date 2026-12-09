@@ -6,7 +6,7 @@ status: accepted
 owner: "@atterdag"
 concepts: [ai-assisted-development, governance, dco, code-review, decision-making]
 tags: [adr, process]
-sources: ["0004-agent-roles.md", "0006-attested-quality-gates-and-releases.md", "0007-unattended-agent-loops.md", "../templates/decision-slide.md", "https://developercertificate.org/", "https://github.com/LinuxHello/linux-hello/blob/main/AGENTS.md#copilot-suggestions-and-the-dco"]
+sources: ["0004-agent-roles.md", "0006-attested-quality-gates-and-releases.md", "0007-unattended-agent-loops.md", "../templates/decision-slide.md", "https://developercertificate.org/", "https://github.com/LinuxHello/linux-hello/blob/main/AGENTS.md#certification-under-the-dco"]
 date: 2026-12-09
 ---
 
