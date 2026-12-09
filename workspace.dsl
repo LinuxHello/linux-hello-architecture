@@ -48,7 +48,9 @@ workspace "Linux Hello" "Biometric- and PIN-gated passkeys and secrets for the L
                 kpxcClient = component "KeePassXC Protocol Client" "Encrypted browser-protocol channel to KeePassXC" "Rust, NaCl box"
             }
 
-            ctapHelper = container "Virtual CTAP Authenticator" "Presents Linux Hello as a FIDO security key to browsers and apps; routes each request to a provider by policy (ADR-0005 option B)" "Rust daemon, uhid (privileged helper)"
+            ctapHelper = container "Virtual CTAP Authenticator" "Presents Linux Hello as a FIDO security key to browsers and apps; routes each request to a provider by policy (ADR-0005 option B)" "Rust daemon, uhid (privileged helper)" {
+                ctapKeyInterface = component "Key Interface" "io.github.LinuxHello.Ctap1 on the system bus: CreateKey(uid) and RemoveKey(uid), which create and remove a user's virtual security key; only the Agent's account may call them, and a uid that names no user is refused (ADR-0030)" "zbus"
+            }
 
             plasma = container "Plasma Integration" "Prompts, greeter and lock-screen integration, enrolment and settings" "Rust/cxx-qt, QML, KCM" {
                 authPrompt = component "Auth Prompt QML Component" "Shared method indicator and switcher; renders Agent auth state (UX1-UX5). One QML module in the system QML directory, imported by every host below (spike 0009)" "QML"
