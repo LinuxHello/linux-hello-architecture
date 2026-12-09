@@ -14,7 +14,7 @@ date: 2026-11-01
 
 ## Status
 
-Accepted, 2026-11-01. Amended 2026-11-01: Copilot may commit accepted suggestions. Amended 2026-11-03: the lead reads and writes the organisation's repositories through the Claude GitHub App. Corrected 2026-11-03: GitHub attributes the lead's actions to the maintainer's account, so its limits are procedural.
+Accepted, 2026-11-01. Amended 2026-11-01: Copilot may commit accepted suggestions. Amended 2026-11-03: the lead reads and writes the organisation's repositories through the Claude GitHub App. Corrected 2026-11-03: GitHub attributes the lead's actions to the maintainer's account, so its limits are procedural. Amended 2026-12-09 by [ADR-0031](0031-lead-works-under-standing-rules.md): the maintainer certifies a pull request once, at merge; pull requests are merged by risk class; decisions reach him as one slide; on the workstation the maintainer's commit signature no longer separates the lead from him.
 
 ## Context
 

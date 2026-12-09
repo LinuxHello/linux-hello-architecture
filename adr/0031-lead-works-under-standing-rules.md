@@ -2,7 +2,7 @@
 type: adr
 subject: How the Lead works the backlog without asking the maintainer at each step - certification of a pull request at merge, merge classes, commit signatures, and decisions presented as one slide
 artifact: adr
-status: proposed
+status: accepted
 owner: "@atterdag"
 concepts: [ai-assisted-development, governance, dco, code-review, decision-making]
 tags: [adr, process]
@@ -14,7 +14,7 @@ date: 2026-12-09
 
 ## Status
 
-Proposed, 2026-12-09. Amends [ADR-0004](0004-agent-roles.md) and makes the sign-off section of [ADR-0007](0007-unattended-agent-loops.md) concrete.
+Accepted, 2026-12-09: option A, decided by the maintainer on [linux-hello#537](https://github.com/LinuxHello/linux-hello/issues/537). Amends [ADR-0004](0004-agent-roles.md) and makes the sign-off section of [ADR-0007](0007-unattended-agent-loops.md) concrete.
 
 ## Context
 

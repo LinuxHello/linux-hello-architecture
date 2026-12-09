@@ -87,7 +87,7 @@ These ADRs decide how Linux Hello is built, licensed and documented, rather than
 | [ADR-0002](../adr/0002-licence-lgpl-3-or-later.md) | All code is under the LGPL, version 3 or later, and every contribution is certified under the DCO. | accepted |
 | [ADR-0022](../adr/0022-crate-and-package-names.md) | The crate and package names stay as they are, and nothing is published to crates.io in version 1.0. | accepted |
 | [ADR-0004](../adr/0004-agent-roles.md) | Who does what: a local AI model writes code, Claude writes briefs and reviews, Copilot reviews, and the maintainer decides and merges. Amended on 2026-11-03 so that Claude works in GitHub directly. | accepted |
-| [ADR-0031](../adr/0031-lead-works-under-standing-rules.md) | Claude works the backlog without asking at each step: the maintainer certifies a pull request once, when he merges it, merges by risk class, and decides from one slide with a recommendation. Amends ADR-0004. | proposed |
+| [ADR-0031](../adr/0031-lead-works-under-standing-rules.md) | Claude works the backlog without asking at each step: the maintainer certifies a pull request once, when he merges it, merges by risk class, and decides from one slide with a recommendation. Amends ADR-0004. | accepted |
 | [ADR-0007](../adr/0007-unattended-agent-loops.md) | The AI agents may run in loops without a person at the keyboard, sharing state only through GitHub issues and their labels. | proposed |
 | [ADR-0019](../adr/0019-shared-agent-memory.md) | A memory service for the AI agents, which returns evidence with where it came from and never a verdict. | proposed |
 | [ADR-0009](../adr/0009-self-hosted-runner.md) | The maintainer's workstation runs some CI jobs, none of them required and none signing anything. | proposed |
