@@ -171,7 +171,7 @@ One more crate, `crates/linuxhello-dbus`, is not a container: it holds the names
 
 ## 5.2 Level 2: components
 
-This level opens each container and shows the pieces inside it. Each subsection has one diagram, generated from [workspace.dsl](../workspace.dsl), and a table that says what each piece does and whether it is built. The diagrams also show the outside programs and the other containers that each piece talks to. The Virtual CTAP Authenticator, the User Policy and the Admin Policy have no components in the model.
+This level opens each container and shows the pieces inside it. Each subsection has one diagram, generated from [workspace.dsl](../workspace.dsl), and a table that says what each piece does and whether it is built. The diagrams also show the outside programs and the other containers that each piece talks to. The User Policy and the Admin Policy have no components in the model.
 
 ### Agent
 
@@ -251,6 +251,16 @@ Notice that the bridge offers the same Provider Interface as the TPM provider, s
 | :-- | :-- | :-- |
 | Provider Interface | The same calls as the TPM provider's interface. | Not built |
 | KeePassXC Protocol Client | Talks to KeePassXC over its browser protocol, encrypted with NaCl, a small encryption library. | Not built |
+
+### Virtual CTAP
+
+The diagram shows the one piece of the Virtual CTAP Authenticator that the model names so far: the interface through which the Agent asks it to create and remove a user's virtual security key. The pieces that carry the browser's CTAP2 messages to the Agent are not modelled yet; ADR-0030 leaves open which Agent calls carry them.
+
+![C4 component view of the Virtual CTAP Authenticator: the Key Interface, which the Linux Hello Agent calls to create and remove a user's virtual key](../diagrams/VirtualCTAP.svg)
+
+| Component | What it does | State |
+| :-- | :-- | :-- |
+| Key Interface | `io.github.LinuxHello.Ctap1` on the system bus: `CreateKey(uid)` and `RemoveKey(uid)`. Only the Agent's account may call them, and a uid that names no user is refused ([ADR-0030](../adr/0030-uhid-helper-names-and-agent-link.md)). | Being built ([linux-hello#543](https://github.com/LinuxHello/linux-hello/issues/543)); the bus policy that admits only the Agent is [linux-hello#552](https://github.com/LinuxHello/linux-hello/issues/552) |
 
 ### Plasma
 
