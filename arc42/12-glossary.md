@@ -57,6 +57,10 @@ An identifier the authenticator gives to a passkey when it is created. The websi
 
 The Client to Authenticator Protocol, published by the *FIDO Alliance*: the language a browser speaks to an authenticator, for example over USB. CTAP2 is its current version. Linux Hello speaks CTAP2, which is why stock Firefox and Chromium can use it without any change.
 
+### CTAPHID
+
+The way *CTAP* messages travel over USB: each message is cut into reports of 64 bytes, and a message can be at most 7609 bytes long. While the authenticator is busy, for example waiting for the user to touch a fingerprint reader, it sends a keep-alive report at least every 100 milliseconds so that the browser keeps waiting, and the browser can send a cancel. The *uhid helper* speaks CTAPHID to the browser and passes each request on to the Agent ([ADR-0033](../adr/0033-ctap2-requests-reach-the-agent.md)).
+
 ### DBSC
 
 Device Bound Session Credentials, a draft standard of the W3C (the body that writes web standards), tried out in Chrome. A website gives the browser a short-lived login token and ties it to a key that never leaves the device; the browser renews the token in the background by signing with that key. Linux Hello aims to provide such a key from the TPM, so that an app whose token expires can renew it without asking the user to sign in again ([section 4](04-solution-strategy.md)). Not built.
