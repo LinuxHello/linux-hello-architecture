@@ -2,7 +2,7 @@
 type: adr
 subject: The names of the uhid helper (crate, program, account, profile, unit, bus name, udev rules) and how the Agent tells it to create and remove the virtual security key
 artifact: adr
-status: proposed
+status: accepted
 owner: "@atterdag"
 concepts: [virtual-ctap, uhid, uhid-helper, d-bus, bus-policy, udev, apparmor, naming]
 tags: [adr, naming, security]
@@ -14,7 +14,7 @@ date: 2026-12-08
 
 ## Status
 
-Proposed, 2026-12-08, for [linux-hello#531](https://github.com/LinuxHello/linux-hello/issues/531). Names are hard to change once packages, bus policies and AppArmor profiles carry them, so this needs the maintainer's decision.
+Accepted, 2026-12-09: option A, decided by the maintainer on [linux-hello#540](https://github.com/LinuxHello/linux-hello/issues/540). The input rule's number corrected to 72 the same day ([linux-hello#541](https://github.com/LinuxHello/linux-hello/issues/541)). Proposed 2026-12-08 for [linux-hello#531](https://github.com/LinuxHello/linux-hello/issues/531).
 
 ## Context
 
@@ -46,7 +46,7 @@ Two things are still open, and the helper cannot be built without them:
    | systemd unit | `linuxhello-ctap.service` |
    | Bus name, interface and object path | `io.github.LinuxHello.Ctap1`, `/io/github/LinuxHello/Ctap1` |
    | udev rule that lets the helper open `/dev/uhid` | `70-linuxhello-uhid.rules` |
-   | udev rule that hides input devices made through `uhid` | `70-linuxhello-uhid-input.rules` |
+   | udev rule that hides input devices made through `uhid` | `72-linuxhello-uhid-input.rules`: it must run after systemd's `71-seat.rules`, which tags every input device for the seat, and before `73-seat-late.rules`, which acts on the tags (spike 0121, evidence 6; corrected on [linux-hello#541](https://github.com/LinuxHello/linux-hello/issues/541)) |
 
    `ctap` names what the program does, speak CTAP2 for Linux Hello, and matches the container's name. It follows the pattern of the names that exist: `linuxhello-agent`, `linuxhello-tpm-provider`, `linuxhello-face-helper`.
 
