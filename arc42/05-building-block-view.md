@@ -40,7 +40,7 @@ Linux Hello has one central service, the Agent, and every other part either asks
 
 The diagram below shows the eleven containers inside the large box "Linux Hello", and the outside programs and people they talk to. Start at the Agent and follow the arrows that end there.
 
-![C4 container view of Linux Hello: the Agent in the middle; pam_linuxhello, the Virtual CTAP Authenticator, Plasma Integration and linuxhello-ctl asking it; the TPM and KeePassXC providers behind the virtual authenticator; the user and admin policy files; and the security profiles](../diagrams/Containers.svg)
+![C4 container view of Linux Hello: the Agent in the middle; pam_linuxhello, the Virtual CTAP Authenticator, Plasma Integration and linuxhello-ctl asking it; the TPM and KeePassXC providers behind the Agent; the user and admin policy files; and the security profiles](../diagrams/Containers.svg)
 
 Notice that almost every arrow from a Linux Hello part ends at the Agent, and that only the Agent and the TPM provider reach the TPM. The diagram is wide because the layout is automatic; open the image on its own to zoom.
 
@@ -94,11 +94,11 @@ The table lists the containers so that you can look one up. The subsections afte
 
 **What it is.** A service that creates a security key in software. Browsers already know how to sign in with a USB security key: they speak [CTAP](12-glossary.md#ctap-ctap2), the Client to Authenticator Protocol, to it over a [HID](12-glossary.md#hid) device, the kind of device a keyboard or a key is. Linux offers `/dev/uhid`, through which a program can create such a device without hardware. The Virtual CTAP Authenticator uses it, so that Firefox, Chromium and desktop apps see one more security key and need no change and no extension ([ADR-0005](../adr/0005-provider-path.md), [ADR-0017](../adr/0017-browser-path.md)).
 
-**What it does.** It receives each request from the browser, such as "sign in to github.com", asks the Agent whether the request is allowed and which passkey store to use, asks the user to confirm in the Prompt UI, and passes the request to one of the two *providers* below. It holds no keys itself.
+**What it does.** It receives each request from the browser, such as "sign in to github.com", reads it, and passes it to the Agent as one typed call. The Agent decides whether the request may go ahead, asks the user in the Prompt UI and has one of the two *providers* below create or use the passkey; the helper writes the Agent's answer back to the browser. It holds no keys and makes no decision ([ADR-0033](../adr/0033-ctap2-requests-reach-the-agent.md), accepted).
 
 **Why it is split.** Only a small helper program opens `/dev/uhid`, because a program that can create HID devices could also create a fake keyboard and type into the user's session. The helper runs as its own user, may open `/dev/uhid` through one rule for [udev](12-glossary.md#udev), the service that decides who may open a device file, instead of being root, has no access to the TPM or to the user's files, and is confined by AppArmor ([spike 0121](../spikes/0121-uhid-helper-privilege.md)). A second experiment showed how one virtual key can belong to exactly one user and exist only while that user's session is active and unlocked ([spike 0138](../spikes/0138-virtual-ctap-session-binding.md)); no ADR records that yet.
 
-**State: not built.** Experiments with a prototype showed that stock Firefox and Chromium create and use passkeys through such a key, including passkeys the site finds without a user name ([spike 0120](../spikes/0120-resident-keys-presence-and-uv.md)). The model has no component view for this container yet.
+**State: not built.** Experiments with a prototype showed that stock Firefox and Chromium create and use passkeys through such a key, including passkeys the site finds without a user name ([spike 0120](../spikes/0120-resident-keys-presence-and-uv.md)). Its component view shows the Key Interface, through which the Agent creates and removes a user's key, and the Request Translator, which reads the browser's requests and calls the Agent.
 
 ### TPM Credential Provider
 
@@ -227,15 +227,15 @@ Notice that the Agent Client uses two channels: the bus for the prompt, the PIN 
 
 ### TPM Provider
 
-The diagram shows the three pieces of the TPM Credential Provider, from the interface the Virtual CTAP Authenticator calls down to the TPM.
+The diagram shows the three pieces of the TPM Credential Provider, from the interface the Agent calls down to the TPM.
 
-![C4 component view of the TPM Credential Provider: the Provider Interface called by the Virtual CTAP Authenticator, which asks the Agent's Credential Index for wrapped keys, the TPM Key Service and the TPM FFI that talks to the TPM](../diagrams/TPMProvider.svg)
+![C4 component view of the TPM Credential Provider: the Provider Interface called by the Agent, which asks the Agent's Credential Index for wrapped keys, the TPM Key Service and the TPM FFI that talks to the TPM](../diagrams/TPMProvider.svg)
 
 Notice that the Provider Interface checks with the Agent before it signs anything, so the provider never decides alone.
 
 | Component | What it does | State |
 | :-- | :-- | :-- |
-| Provider Interface | The calls the Virtual CTAP Authenticator makes: create a passkey, sign in with one. It knows nothing about `uhid`, so another front end could replace the authenticator ([ADR-0005](../adr/0005-provider-path.md)). | Not built |
+| Provider Interface | The calls the Agent makes for a request it allowed: create a passkey, sign in with one. It knows nothing about `uhid`, so another front end could replace the Virtual CTAP Authenticator ([ADR-0005](../adr/0005-provider-path.md), [ADR-0033](../adr/0033-ctap2-requests-reach-the-agent.md)). | Not built |
 | TPM Key Service | Creates the root key and the keys for each website, changes the PIN without changing the keys, and signs ([spike 0011](../spikes/0011-tpm-root-key-change-auth.md)). | Not built |
 | TPM FFI | The bridge to the TPM's C library; the one module of this container allowed to use `unsafe` Rust. | Not built |
 
@@ -243,9 +243,9 @@ Notice that the Provider Interface checks with the Agent before it signs anythin
 
 The diagram shows the two pieces of the KeePassXC Provider Bridge.
 
-![C4 component view of the KeePassXC Provider Bridge: the Provider Interface called by the Virtual CTAP Authenticator, and the KeePassXC Protocol Client that talks to KeePassXC](../diagrams/KeePassXCBridge.svg)
+![C4 component view of the KeePassXC Provider Bridge: the Provider Interface called by the Agent, and the KeePassXC Protocol Client that talks to KeePassXC](../diagrams/KeePassXCBridge.svg)
 
-Notice that the bridge offers the same Provider Interface as the TPM provider, so the authenticator treats both stores alike.
+Notice that the bridge offers the same Provider Interface as the TPM provider, so the Agent treats both stores alike.
 
 | Component | What it does | State |
 | :-- | :-- | :-- |

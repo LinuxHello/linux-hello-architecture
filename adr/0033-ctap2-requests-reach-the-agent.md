@@ -2,7 +2,7 @@
 type: adr
 subject: How a browser's request to the virtual security key reaches the Agent - the helper reads the CTAP2 message and calls one typed Agent1 method per command; the Agent decides, asks the user and calls the providers
 artifact: adr
-status: proposed
+status: accepted
 owner: "@atterdag"
 concepts: [virtual-ctap, uhid-helper, ctap2, ctaphid, cbor, d-bus, bus-policy, keep-alive, presence, user-verification]
 tags: [adr, security, d-bus, virtual-ctap]
@@ -14,7 +14,7 @@ date: 2026-12-09
 
 ## Status
 
-Proposed, 2026-12-09, for [linux-hello#553](https://github.com/LinuxHello/linux-hello/issues/553). It fills the gap that [ADR-0030](0030-uhid-helper-names-and-agent-link.md) left under "Not decided here", and it adds members to the Agent's interface of [ADR-0014](0014-agent-bus.md). The members of a D-Bus interface and a new security property are hard to change once clients ship, so accepting this is the maintainer's decision.
+Accepted, 2026-12-09: option A, decided by the maintainer on [linux-hello#554](https://github.com/LinuxHello/linux-hello/issues/554). Proposed the same day for [linux-hello#553](https://github.com/LinuxHello/linux-hello/issues/553). It fills the gap that [ADR-0030](0030-uhid-helper-names-and-agent-link.md) left under "Not decided here", and it adds members to the Agent's interface of [ADR-0014](0014-agent-bus.md). The members of a D-Bus interface and a new security property are hard to change once clients ship, so accepting this is the maintainer's decision.
 
 ## Context
 

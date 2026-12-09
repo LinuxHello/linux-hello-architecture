@@ -38,18 +38,19 @@ workspace "Linux Hello" "Biometric- and PIN-gated passkeys and secrets for the L
                 faceCamera = component "Camera Format Query" "Asks the camera Howdy uses for its picture formats with one ioctl, so that face_requires_ir can refuse a camera with no greyscale format; the one module of this container allowed unsafe code (invariant 4)" "Rust, V4L2"
             }
             tpmProvider = container "TPM Credential Provider" "Device-bound passkeys under the per-user TPM root key" "Rust daemon" {
-                tpmProviderApi = component "Provider Interface" "Credential operations the Virtual CTAP Authenticator calls; knows nothing about uhid, so another front end can replace it (ADR-0005)" "zbus"
+                tpmProviderApi = component "Provider Interface" "Credential operations the Agent calls for a request it allowed; knows nothing about uhid, so another front end can replace the Virtual CTAP Authenticator (ADR-0005, ADR-0033)" "zbus"
                 tpmKeys = component "TPM Key Service" "Root key as a non-primary child of a storage primary, PIN change in place (new blob, old blob deleted), child keys, policy sessions, signing (spike 0011)" "Rust"
                 tpmFfi = component "TPM FFI" "The one module of this container allowed unsafe code; the PAM module has the other (invariant 4)" "tss-esapi"
             }
 
             kpxcBridge = container "KeePassXC Provider Bridge" "Portable passkeys from KeePassXC" "Rust daemon" {
-                kpxcProviderApi = component "Provider Interface" "Credential operations the Virtual CTAP Authenticator calls (ADR-0005)" "zbus"
+                kpxcProviderApi = component "Provider Interface" "Credential operations the Agent calls for a request it allowed (ADR-0005, ADR-0033)" "zbus"
                 kpxcClient = component "KeePassXC Protocol Client" "Encrypted browser-protocol channel to KeePassXC" "Rust, NaCl box"
             }
 
-            ctapHelper = container "Virtual CTAP Authenticator" "Presents Linux Hello as a FIDO security key to browsers and apps; routes each request to a provider by policy (ADR-0005 option B)" "Rust daemon, uhid (privileged helper)" {
+            ctapHelper = container "Virtual CTAP Authenticator" "Presents Linux Hello as a FIDO security key to browsers and apps; reads each request and passes it to the Agent as one typed call, and decides nothing itself (ADR-0005 option B, ADR-0033)" "Rust daemon, uhid (privileged helper)" {
                 ctapKeyInterface = component "Key Interface" "io.github.LinuxHello.Ctap1 on the system bus: CreateKey(uid) and RemoveKey(uid), which create and remove a user's virtual security key; only the Agent's account may call them, and a uid that names no user is refused (ADR-0030)" "zbus"
+                ctapTranslator = component "Request Translator" "Joins the 64-byte CTAPHID reports of a request, decodes the CBOR of authenticatorGetInfo, authenticatorMakeCredential and authenticatorGetAssertion, calls the matching Ctap member of Agent1 for the key's owner and encodes the answer; sends keep-alives while a call is pending and turns a browser's cancel into CtapCancel; answers every other command 0x01 without a call; decides nothing (ADR-0033)" "Rust"
             }
 
             plasma = container "Plasma Integration" "Prompts, greeter and lock-screen integration, enrolment and settings" "Rust/cxx-qt, QML, KCM" {
@@ -143,7 +144,6 @@ workspace "Linux Hello" "Biometric- and PIN-gated passkeys and secrets for the L
         faceEnrol -> howdy "Enrol, test, delete through the Agent's face calls, which the face helper serves with howdy add and compare.py; no preview or detection results (ADR-0015; ADR-0023, amendment 2026-12-02)" "subprocess"
         howdy -> camera "Reads the IR stream while it captures" "V4L2"
         pinSettings -> dbusApi "Change PIN, lockout status" "D-Bus"
-        ctapHelper -> promptUi "Presence, verification and choice prompts, one per request" "D-Bus"
         promptUi -> dbusApi "Reads routing decision, authenticates" "D-Bus"
 
         # PAM module
@@ -180,8 +180,9 @@ workspace "Linux Hello" "Biometric- and PIN-gated passkeys and secrets for the L
         resetCoord -> auditLog "Events"
 
         # Providers
-        ctapHelper -> tpmProviderApi "Credential operations" "D-Bus"
-        ctapHelper -> dbusApi "Checks unlock and routing policy" "D-Bus"
+        ctapTranslator -> dbusApi "One typed call per CTAP2 command, for the key's owner; the Agent decides and answers with typed values (ADR-0033)" "D-Bus: CtapGetInfo, CtapMakeCredential, CtapGetAssertion, CtapCancel; callable only by the helper's account"
+        dbusApi -> promptUi "Starts the presence, verification and choice prompt, one per request (ADR-0020, ADR-0033)" "D-Bus"
+        dbusApi -> tpmProviderApi "Credential operations for a request it allowed (ADR-0033)" "D-Bus"
         tpmProviderApi -> dbusApi "Checks unlock and policy" "D-Bus"
         tpmProviderApi -> credStore "Looks up the wrapped key of a credential"
         dbusApi -> credStore "Finds a site's passkeys for a request with no allow list, and resolves the handles in an allow list (spike 0120)"
@@ -191,7 +192,7 @@ workspace "Linux Hello" "Biometric- and PIN-gated passkeys and secrets for the L
         tpmProviderApi -> tpmKeys "Sign assertion"
         tpmKeys -> tpmFfi "ESAPI calls"
         tpmFfi -> tpm "Commands" "/dev/tpmrm0"
-        ctapHelper -> kpxcProviderApi "Credential operations" "D-Bus"
+        dbusApi -> kpxcProviderApi "Credential operations for a request it allowed (ADR-0033)" "D-Bus"
         kpxcProviderApi -> dbusApi "Checks unlock and policy" "D-Bus"
         kpxcProviderApi -> kpxcClient "Get or create passkey"
         kpxcClient -> keepassxc "Browser protocol" "Unix socket"
