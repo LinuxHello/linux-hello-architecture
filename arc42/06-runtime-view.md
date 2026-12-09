@@ -141,7 +141,7 @@ sequenceDiagram
   B->>V: getAssertion, up=false (silent probe: "do you have a key?")
   V-->>B: Yes, answered without using any key
   B->>V: getAssertion for bank.example, presence and verification wanted
-  V->>A: May this request go ahead, and with which provider?
+  V->>A: CtapGetAssertion for this user's key, bank.example
   A->>A: Policy: bank.example uses the TPM, prompt "presence"
   A->>A: Credential Index: one passkey for bank.example
   A->>UI: Start: "bank.example wants to sign you in"
@@ -150,10 +150,10 @@ sequenceDiagram
   U->>F: Touches the sensor
   F-->>A: Match
   A->>UI: Close
-  A-->>V: Allowed, verified for this request
-  V->>T: Sign the challenge with the key for bank.example
-  T-->>V: Signature (made inside the TPM)
-  V-->>B: Assertion with UP=1, UV=1
+  A->>T: Sign the challenge with the key for bank.example
+  T-->>A: Signature (made inside the TPM)
+  A-->>V: Assertion with UP=1, UV=1, as typed values
+  V-->>B: The assertion, written as CTAP2
   B-->>U: Signed in
 ```
 
@@ -161,11 +161,11 @@ Step by step:
 
 1. The web page asks the browser for a passkey through [WebAuthn](12-glossary.md#webauthn). The browser checks that the page's [origin](12-glossary.md#origin) may use passkeys of `bank.example`; Linux Hello relies on the browser for that check.
 2. Before the real request, browsers often send a silent probe ([`up=false`](12-glossary.md#user-presence-up)) to learn whether a passkey exists. Linux Hello answers it without touching any key and without asking the user, so the user sees one prompt and the key signs once.
-3. The real request reaches the Virtual CTAP Authenticator in [CTAP2](12-glossary.md#ctap-ctap2), the language of security keys. It asks the Agent whether the request may go ahead.
+3. The real request reaches the Virtual CTAP Authenticator in [CTAP2](12-glossary.md#ctap-ctap2), the language of security keys. It reads the request and passes it to the Agent as one typed call for the user whose key it arrived on; it decides nothing itself ([ADR-0033](../adr/0033-ctap2-requests-reach-the-agent.md)).
 4. The Agent's policy says which [provider](12-glossary.md#provider) holds passkeys for this site and how strongly to ask. Its [Credential Index](12-glossary.md#credential-index) says which passkeys exist for the site.
 5. The Agent starts the [Prompt UI](12-glossary.md#prompt-ui) as its own confined child process. The window shows the site's name taken from the request and the account names from the Credential Index, never text the website sent.
 6. The user touches the sensor. fprintd reports the match to the Agent, not to the window: the window only shows; it decides nothing.
-7. The Agent tells the authenticator the request is allowed and that the user was verified just now. The TPM provider has the TPM sign with this site's key. The key's authorisation is bound to the site, so the TPM itself would refuse to sign for another site ([spike 0119](../spikes/0119-rp-bound-credential-keys.md)).
+7. The Agent has the TPM provider sign with this site's key, and returns the signature to the authenticator, which writes it back to the browser. The key's authorisation is bound to the site, so the TPM itself would refuse to sign for another site ([spike 0119](../spikes/0119-rp-bound-credential-keys.md)).
 8. The browser receives the signature with the flags "user present" (UP) and "user verified" (UV) and passes it to the website.
 
 **What to notice.**
