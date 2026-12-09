@@ -2,7 +2,7 @@
 type: adr
 subject: The names of the uhid helper (crate, program, account, profile, unit, bus name, udev rules) and how the Agent tells it to create and remove the virtual security key
 artifact: adr
-status: proposed
+status: accepted
 owner: "@atterdag"
 concepts: [virtual-ctap, uhid, uhid-helper, d-bus, bus-policy, udev, apparmor, naming]
 tags: [adr, naming, security]
@@ -14,7 +14,7 @@ date: 2026-12-08
 
 ## Status
 
-Proposed, 2026-12-08, for [linux-hello#531](https://github.com/LinuxHello/linux-hello/issues/531). Names are hard to change once packages, bus policies and AppArmor profiles carry them, so this needs the maintainer's decision.
+Accepted, 2026-12-09: option A, decided by the maintainer on [linux-hello#540](https://github.com/LinuxHello/linux-hello/issues/540). Proposed 2026-12-08 for [linux-hello#531](https://github.com/LinuxHello/linux-hello/issues/531).
 
 ## Context
 
