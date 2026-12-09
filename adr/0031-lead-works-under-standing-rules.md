@@ -14,7 +14,7 @@ date: 2026-12-09
 
 ## Status
 
-Accepted, 2026-12-09: option A, decided by the maintainer on [linux-hello#537](https://github.com/LinuxHello/linux-hello/issues/537). Amends [ADR-0004](0004-agent-roles.md) and makes the sign-off section of [ADR-0007](0007-unattended-agent-loops.md) concrete. Decision 8 amended 2026-12-09: the Lead signs with the maintainer's key ([linux-hello#539](https://github.com/LinuxHello/linux-hello/issues/539)).
+Accepted, 2026-12-09: option A, decided by the maintainer on [linux-hello#537](https://github.com/LinuxHello/linux-hello/issues/537). Amends [ADR-0004](0004-agent-roles.md) and makes the sign-off section of [ADR-0007](0007-unattended-agent-loops.md) concrete. Decision 8 amended 2026-12-09: the Lead signs with the maintainer's key ([linux-hello#539](https://github.com/LinuxHello/linux-hello/issues/539)). Decision 1 amended 2026-12-09 by [ADR-0032](0032-lead-merges-maintainer-certifies-after-review.md): when the Lead merges, the maintainer certifies after his review, with one signed tag.
 
 ## Context
 

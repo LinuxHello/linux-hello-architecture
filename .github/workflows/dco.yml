@@ -1,8 +1,9 @@
 name: DCO
 
-# Every commit is certified under the DCO (ADR-0031): by its own Signed-off-by, or, for an agent's
-# or a bot's commit on a branch of this repository, by the maintainer's Signed-off-by on the squash
-# commit when he merges. On main, every new commit must carry a Signed-off-by.
+# Every commit is certified under the DCO (ADR-0031, ADR-0032): by its own Signed-off-by, or, for an
+# agent's or a bot's commit on a branch of this repository, by the maintainer's Signed-off-by on the
+# squash commit when he merges, or by his certification tag after review when the Lead merges. On
+# main, every new commit carries a Signed-off-by or an Assisted-by trailer.
 # The job id equals the required check name in the ruleset for main.
 on:
   pull_request:
