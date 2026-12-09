@@ -1,9 +1,13 @@
 name: DCO
 
-# Every commit of a pull request carries Signed-off-by (CONTRIBUTING.md in linux-hello).
+# Every commit is certified under the DCO (ADR-0031): by its own Signed-off-by, or, for an agent's
+# or a bot's commit on a branch of this repository, by the maintainer's Signed-off-by on the squash
+# commit when he merges. On main, every new commit must carry a Signed-off-by.
 # The job id equals the required check name in the ruleset for main.
 on:
   pull_request:
+  push:
+    branches: [main]
 
 permissions:
   contents: read
@@ -16,16 +20,19 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - name: Every commit is signed off
+      - name: The DCO check refuses what it should, and only that
+        run: bash scripts/test-dco-check.sh
+      - name: Every commit is certified
         env:
+          EVENT: ${{ github.event_name }}
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
+          FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
         run: |
-          missing=0
-          for c in $(git rev-list "$BASE..$HEAD"); do
-            if ! git log -1 --format=%B "$c" | grep -q '^Signed-off-by: '; then
-              echo "::error::Commit $c ($(git log -1 --format=%an "$c")) is not signed off. Own commits: git commit -s. Bot commits: the maintainer certifies them with dco-signoff.sh <pr>."
-              missing=1
-            fi
-          done
-          exit "$missing"
+          if [ "$EVENT" = pull_request ]; then
+            bash scripts/dco-check.sh pr "$BASE" "$HEAD" "$FORK"
+          else
+            bash scripts/dco-check.sh main "$BEFORE" "$AFTER"
+          fi
