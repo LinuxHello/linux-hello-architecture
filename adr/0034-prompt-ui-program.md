@@ -1,0 +1,88 @@
+---
+type: adr
+subject: The names of the Prompt UI program (crate, program, AppArmor profile, systemd unit, polkit rule) and how the Agent starts it and knows it is its own
+artifact: adr
+status: proposed
+owner: "@atterdag"
+concepts: [prompt-ui, apparmor, systemd, polkit, cgroup, peer-credentials, presence, naming]
+tags: [adr, naming, security]
+sources: ["0014-agent-bus.md", "0020-presence-and-verification.md", "0021-pin-transport.md", "0022-crate-and-package-names.md", "0026-clients-reach-the-agent-directly.md", "0028-plasma-agent-backend.md", "0030-uhid-helper-names-and-agent-link.md", "../spikes/0120-resident-keys-presence-and-uv.md", "../spikes/0177-prompt-identity-in-the-users-session.md", "../spikes/0177-prompt-launch-by-the-system-manager.md", "../workspace.dsl", "https://github.com/LinuxHello/linux-hello/issues/175"]
+date: 2026-12-11
+---
+
+# ADR-0034: The Prompt UI is the program `linuxhello-prompt`, started by the Agent as a system unit for one user
+
+## Status
+
+Proposed, 2026-12-11, for [linux-hello#175](https://github.com/LinuxHello/linux-hello/issues/175). Names of programs, profiles and units are one-way doors (invariant 7 of linux-hello's `AGENTS.md`), so accepting this is the maintainer's decision.
+
+## Context
+
+When a website asks a passkey to sign, Linux Hello shows a small window, the [Prompt UI](../arc42/12-glossary.md#prompt-ui). It names the website and asks the person to confirm: a touch on the fingerprint reader, the PIN, or, on a machine without a sensor, a click. The [Agent](../arc42/12-glossary.md#agent), the Linux Hello system service that makes every decision, asks for this window before any signature ([ADR-0020](0020-presence-and-verification.md)).
+
+Much about the window is already decided:
+
+- It decides nothing. The proof that the person is there comes from the fingerprint sensor or from the PIN, which the Agent checks itself; the window displays and passes a PIN on ([ADR-0020](0020-presence-and-verification.md), [ADR-0021](0021-pin-transport.md)).
+- It is a confined process: its own AppArmor profile, not dumpable, no `ptrace` (ADR-0020, point 3).
+- It is drawn in QML with the shared Auth Prompt module, and reaches the Agent through compiled Rust, as the other Plasma screens do ([ADR-0028](0028-plasma-agent-backend.md)).
+- Two spikes answered how the Agent can tell its own window from a copy. A program of the same user can take the window's AppArmor label with `aa-exec`, and can move itself into the window's control group when the window runs in the user's own systemd ([spike 0177](../spikes/0177-prompt-identity-in-the-users-session.md)). Started as a *system* unit by the Agent, through a narrow polkit rule, the window's control group cannot be entered by the user, so label and control group together identify it ([follow-up spike](../spikes/0177-prompt-launch-by-the-system-manager.md)).
+
+Not yet decided, and needed before the window can be built: the names that packages, profiles, units and polkit rules carry, and the rules for starting the window and accepting its connection. Changing a name later breaks installed systems.
+
+## Decision
+
+**The Prompt UI is a Rust and QML program called `linuxhello-prompt`. The Agent starts it as the system unit `linuxhello-prompt@<uid>.service` and accepts a connection from it only when label and control group both match a unit it started (option A).**
+
+1. **Names.**
+
+   | What | Name |
+   | :-- | :-- |
+   | Crate and program | `linuxhello-prompt`, in `plasma/linuxhello-prompt/` of the Plasma workspace, installed as `/usr/libexec/linuxhello/linuxhello-prompt` |
+   | AppArmor profile | `linuxhello-prompt`, with `attach_disconnected` |
+   | systemd unit | `linuxhello-prompt@.service`, one instance per user, named by the uid; systemd puts it in `system-linuxhello\x2dprompt.slice` |
+   | polkit rule | `51-linuxhello-prompt.rules` |
+
+   The names follow the pattern of those that exist: `linuxhello-agent`, `linuxhello-ctap`, `linuxhello-greeter`. The program needs no account of its own: it runs as the user it asks (`User=%i`).
+
+2. **Starting the window.** Only the Agent starts it, through systemd's `StartUnit` on the system bus. The polkit rule allows the Agent's own service (user `linuxhello`, unit `linuxhello-agent.service`, `NoNewPrivileges`, as in `50-linuxhello-agent.rules`) to start and stop `linuxhello-prompt@<uid>.service` for a uid of 1000 or more, and nothing else. The unit runs as `%i`, with `NoNewPrivileges=yes` and the profile above; the program refuses to run unless that profile confines it (invariant 3).
+
+3. **Accepting the window.** The window reaches the Agent on the system bus, like every client ([ADR-0014](0014-agent-bus.md), [ADR-0026](0026-clients-reach-the-agent-directly.md)). The Agent accepts a call that only the window may make when all of these hold:
+   - the caller's AppArmor label is `linuxhello-prompt`;
+   - the caller's control group is `/system.slice/system-linuxhello\x2dprompt.slice/linuxhello-prompt@<uid>.service`, where `<uid>` is the caller's uid;
+   - the Agent started that unit for a request that is still waiting. A window that someone else started, or that answers after its request ended, is refused.
+
+   Property: `a_prompt_connection_is_accepted_only_from_the_unit_the_agent_started`.
+
+4. **What this does not stop,** and the documentation says so: a program of the same user can end the window, or draw its own window that looks like it. It cannot make the Agent sign, because the window decides nothing (point 1 of ADR-0020).
+
+*Example.* Alice signs in to a website with a passkey. The Agent receives the request from the uhid helper and starts `linuxhello-prompt@1000.service`. The window shows the website's name from the request and asks Alice to touch the sensor. It calls the Agent to say it is showing; the Agent reads its label and control group, finds the unit it started for this request, and accepts. The fingerprint match reaches the Agent from fprintd, not from the window, and the Agent signs. If another program of Alice's had called the Agent first, pretending to be the window, its control group would not have matched, and the Agent would have refused it.
+
+### Options
+
+| Option | Pros | Cons |
+| :-- | :-- | :-- |
+| **A. System unit `linuxhello-prompt@<uid>.service`, started by the Agent; label and control group checked** (chosen) | Tested in the follow-up spike; the user cannot enter a system control group, so the check cannot be forged by a same-user program; the Agent knows when a window should exist | Needs a polkit rule and a template unit; how the unit gets the session's display variables is not yet tested (below) |
+| B. A unit in the user's own systemd, checked by label and control group | No polkit rule; the session's environment is there already | Spike 0177: a program started from the desktop can move into the window's control group and run under its profile, so the check stops mistakes only |
+| C. The Agent accepts any caller with the label `linuxhello-prompt` | Simplest | Spike 0177: `aa-exec` gives any program of the user that label |
+
+For the names, `linuxhello-presence` and `linuxhello-confirm` were considered. `prompt` matches the C4 component "Prompt UI" and the word the documentation already uses.
+
+## Consequences
+
+**Easier:**
+
+- [linux-hello#175](https://github.com/LinuxHello/linux-hello/issues/175) can be split and briefed: the crate, the unit, the profile, the polkit rule and the Agent's peer check each have a name and a rule.
+- The threat model keeps one line for the window: *a program of the same user can end the window or imitate it*; the risk that remains is a wrong name on screen, not a wrong signature.
+
+**Harder:**
+
+- One more polkit rule to install and review, and it needs polkit 125 or later for `subject.system_unit`; with an older polkit the Agent cannot start the window, and passkeys that need a prompt are refused.
+- One more profile and one more template unit, each with a test.
+- The Agent must read a caller's control group, through the pid the bus reports. A pid can be reused between the bus call and the read; the brief must close that gap, for example with the process file descriptor (`ProcessFD`) the bus reports where the bus daemon offers it.
+
+**Not decided here, settled in the briefs or a short spike:**
+
+- How the unit gets the display variables of the user's session when several people are logged in. Reading them from logind is the first idea; it is not tested.
+- Whether the unit ends with the user's session (`BindsTo` the user's runtime directory is one idea).
+- Whether `PrivateNetwork=yes` lets a real Qt program reach the compositor's socket.
+- The members of `Agent1` the window calls. They are added under [ADR-0014](0014-agent-bus.md) in the brief.
