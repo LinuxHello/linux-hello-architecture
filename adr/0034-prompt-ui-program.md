@@ -14,7 +14,7 @@ date: 2026-12-11
 
 ## Status
 
-Proposed, 2026-12-11, for [linux-hello#175](https://github.com/LinuxHello/linux-hello/issues/175). Names of programs, profiles and units are one-way doors (invariant 7 of linux-hello's `AGENTS.md`), so accepting this is the maintainer's decision.
+Proposed, 2026-12-11, for [linux-hello#175](https://github.com/LinuxHello/linux-hello/issues/175); the decision is [linux-hello#593](https://github.com/LinuxHello/linux-hello/issues/593). Names of programs, profiles and units are one-way doors (invariant 7 of linux-hello's `AGENTS.md`), so accepting this is the maintainer's decision.
 
 ## Context
 
