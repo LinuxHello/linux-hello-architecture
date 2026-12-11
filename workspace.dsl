@@ -25,7 +25,7 @@ workspace "Linux Hello" "Biometric- and PIN-gated passkeys and secrets for the L
                 faceClient = component "Face Client" "Requests a face match from Howdy" "Rust"
                 fingerClient = component "Fingerprint Client" "Requests a verify from fprintd" "zbus"
                 resetCoord = component "Reset Coordinator" "Destructive reset per ADR-0003 (LH-1)" "Rust"
-                credStore = component "Credential Index" "Resident (discoverable) credentials, in index.json in the Agent's state directory: handle (the credential ID of a resident key) to relying party, user entity, provider and TPM-wrapped key blobs; answers a get with no allow list; no private key material (spike 0120)" "Rust"
+                credStore = component "Credential Index" "Resident (discoverable) credentials, one credentials.toml per user next to the PIN record, owned by the Agent, mode 0600: handle (the credential ID of a resident key) to relying party, user entity, provider and TPM-wrapped key blobs; answers a get with no allow list; no private key material (spike 0120)" "Rust"
                 auditLog = component "Audit Logger" "Structured journald events for every unlock, sign, PIN change and reset" "Rust"
             }
 
