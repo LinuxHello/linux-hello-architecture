@@ -7,7 +7,7 @@ owner: "@atterdag"
 concepts: [user-journeys, runtime-view, arc42]
 tags: [architecture, arc42]
 sources: ["README.md", "12-glossary.md", "../adr/0003-destructive-reset.md", "../adr/0014-agent-bus.md", "../adr/0016-prompt-hosts.md", "../adr/0020-presence-and-verification.md", "../adr/0021-pin-transport.md", "../adr/0023-pam-module-and-login-failure.md", "../spikes/0094-virtual-ctap-end-to-end.md", "../spikes/0120-resident-keys-presence-and-uv.md", "https://github.com/LinuxHello/linux-hello/blob/main/docs/architecture/agent-restart.md", "https://docs.arc42.org/section-6/"]
-date: 2026-11-17
+date: 2026-12-22
 ---
 
 # 6. Runtime view
@@ -179,28 +179,28 @@ Step by step:
 
 **What the user sees.** The user has forgotten their PIN. In Linux Hello's settings page they choose "I forgot my PIN". A warning says that every passkey kept in the TPM will be deleted and must be registered again with each website. They confirm, type their account password, choose a new PIN, and can use fingerprint, face and PIN again. Then, site by site, they register new passkeys, using each website's account recovery or a second passkey they registered earlier.
 
-**State.** Decided ([ADR-0003](../adr/0003-destructive-reset.md)), not built. The Reset Coordinator in the Agent and the reset command of `linuxhello-ctl` are in the C4 model. The administrator can authorise the same reset with the administrator's password.
+**State.** Decided ([ADR-0003](../adr/0003-destructive-reset.md), and in detail [ADR-0027](../adr/0027-settings-page-calls.md), point 5). The Agent's part, the call `Reset`, and the button on the settings page are built. They are tested with a stand-in for [polkit](12-glossary.md#polkit), the Linux service that decides whether a person may do a privileged action, not yet with the real one. Two things are not built: the command `linuxhello-ctl reset`, and a list of the websites that will be affected in the warning.
 
-The diagram shows the reset from the settings page; `linuxhello-ctl reset` takes the same path.
+The diagram shows the reset from the settings page. An administrator (root) may make the same call for any user, and polkit is then not asked.
 
 ```mermaid
 sequenceDiagram
   actor U as User
   participant S as Settings page
   participant A as Agent<br/>(Reset Coordinator)
-  participant PAM as PAM<br/>(account password)
+  participant P as polkit<br/>(account password)
   participant TPM as TPM
   participant W as Websites
   U->>S: "I forgot my PIN"
   S->>U: Warning: TPM passkeys will be deleted
   U->>S: Confirms
   S->>A: Reset the trust chain for this user
-  A->>PAM: Check the account or administrator password
-  PAM->>U: "Password:"
-  U->>PAM: Types it
-  PAM-->>A: Correct
-  A->>TPM: Delete the root key
-  Note over TPM: Every passkey key under the root key<br/>can no longer be used
+  A->>P: May this caller reset their own PIN?
+  P->>U: "Password:"
+  U->>P: Types it
+  P-->>A: Yes
+  A->>A: Delete the list of passkeys,<br/>then the PIN record with the wrapped root key
+  Note over A,TPM: The TPM cannot rebuild the root key without it:<br/>every passkey key under it is unusable
   A->>A: Audit log: reset of this user
   S->>U: "Choose a new PIN"
   U->>S: Types the new PIN twice
@@ -212,9 +212,9 @@ sequenceDiagram
 Step by step:
 
 1. The settings page warns before anything happens, because the reset cannot be undone.
-2. The Agent's Reset Coordinator has PAM check the account password, or the administrator's. The password authorises the reset and nothing else: it never unlocks a key.
-3. The Agent deletes the user's [root key](12-glossary.md#root-key) in the TPM. Every device-bound passkey was created under it, so all of them become unusable at once. The audit log records the reset.
-4. The user chooses a new PIN. The settings page or `linuxhello-ctl pin set` starts `SetPin` and sends the PIN like every PIN, outside D-Bus messages ([ADR-0021](../adr/0021-pin-transport.md)); the Agent checks it against the policy's PIN rules and the TPM creates a new root key with it as the authorisation. (`SetPin`, `ChangePin` and the command are built; the reset that precedes them is not.)
+2. The Agent's Reset Coordinator asks polkit, whose dialog checks the account password. The Agent never sees the password. It authorises the reset and nothing else: it never unlocks a key.
+3. The Agent deletes the user's [Credential Index](12-glossary.md#credential-index), the list of their passkeys, and then the PIN record. That record holds the only copy of the user's [root key](12-glossary.md#root-key), encrypted so that only this TPM can open it. Every device-bound passkey was created under the root key, so all of them become unusable at once. If the list cannot be deleted, the reset fails and the PIN stays, and the user can try again. The audit log records the reset.
+4. The user chooses a new PIN. The settings page or `linuxhello-ctl pin set` starts `SetPin` and sends the PIN like every PIN, outside D-Bus messages ([ADR-0021](../adr/0021-pin-transport.md)); the Agent checks it against the policy's PIN rules and the TPM creates a new root key with it as the authorisation. (`SetPin`, `ChangePin` and the command are built.)
 5. Recovery happens at the websites, one by one: the user signs in there another way and registers a new passkey.
 
 **What to notice.**
