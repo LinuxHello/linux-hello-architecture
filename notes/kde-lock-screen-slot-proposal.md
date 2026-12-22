@@ -13,13 +13,13 @@ issue: https://github.com/LinuxHello/linux-hello/issues/320
 
 # A slot in KDE's lock screen: the request to KDE
 
-Linux Hello lets a person unlock their Linux desktop with a PIN, a fingerprint or their face. On KDE Plasma's lock screen it would like to show the person which of these is running right now: "Reading finger…", "Not recognised", "Waiting for your PIN". KDE's lock screen has no place where another program can show that. Linux Hello does not write a lock screen of its own, and it does not copy KDE's. Instead it asks KDE to add such a place, a *slot*. This note says what Linux Hello needs from the slot and why, what KDE's lock screen offers today, and gives the text of the request, ready for the maintainer to send to KDE. After reading it you know what is being asked, what is not, and what happens after the answer.
+Linux Hello lets a person unlock their Linux desktop with a PIN, a fingerprint or their face. On KDE Plasma's lock screen it would like to show the person which of these is running right now: "Reading finger…", "Not recognised", "Waiting for your PIN". KDE's lock screen has no place where another program can show that. Linux Hello does not write a lock screen of its own, and it does not copy KDE's. Instead it asks KDE to add such a place, a *slot*. This note says what Linux Hello needs from the slot and why, what KDE's lock screen offers today, and gives the text of the request the maintainer sent to KDE. After reading it you know what is being asked, what is not, and what happens after the answer.
 
 ## Where this stands
 
 - **Decided:** Linux Hello's prompt goes into a slot in KDE's lock screen, and the request is made now. The maintainer chose this on 2026-11-21 (lock proposal C of [the UI proposals](ui-proposals-2026-11.md)), and it is recorded in the amendment of that date to [ADR-0016](../adr/0016-prompt-hosts.md), the decision about which screens show Linux Hello's prompts.
 - **Built and tested:** a stop-gap that needs no change from KDE. It puts Linux Hello's tiles over KDE's lock screen and unlocks with the PIN. It works in a test machine but is not fit to ship, because it covers KDE's clock and leans on KDE files that may change in any release ([spike 0343](../spikes/0343-lock-screen-shell-package.md), a one-day experiment of 2026-11-29).
-- **Draft:** the request below. It has not been sent to KDE.
+- **Sent:** the request below, on 2026-12-22, as [KDE bug 530758](https://bugs.kde.org/show_bug.cgi?id=530758).
 - **Open:** KDE's answer, recorded under *Outcome* once it comes.
 
 ## The parts involved
@@ -77,13 +77,14 @@ The text below is written for KDE's Plasma developers, who do not know Linux Hel
 >
 > We have a working stop-gap that lays our part over the 6.6 lock screen from a shell package. It shows the need but leans on files that are not an interface, so we would rather do it properly with you.
 
-## How it is sent
+## How it was sent
 
-The maintainer sends the request under the maintainer's own name; the lead does not post to KDE. The suggested route, not checked against KDE's current contributor guide:
+Under the maintainer's own name, as a wishlist report on KDE's bug tracker, bugs.kde.org, in the product plasmashell, component *Screen locking*: [bug 530758](https://bugs.kde.org/show_bug.cgi?id=530758). KDE has closed the older kscreenlocker product to new reports. The report's title is the bold first line of the request above.
 
-1. A wishlist report on KDE's bug tracker, bugs.kde.org, for the product kscreenlocker, holding the request above.
-2. A short message in the Plasma developers' Matrix room that links the report and asks whether the shape is acceptable before anyone writes code.
-3. If they agree, merge requests on invent.kde.org: one for kscreenlocker (the descriptor, the start flag and the system list) and one for plasma-desktop (the `Loader` and the placeholder). Linux Hello writes them, following invariant 6 of the project: changes to other projects go to them as contributions, not into a fork.
+Two steps may follow:
+
+1. A short message in the Plasma developers' Matrix room that links the report and asks whether the shape is acceptable before anyone writes code. Not sent.
+2. If KDE agrees, merge requests on invent.kde.org: one for kscreenlocker (the descriptor, the start flag and the system list) and one for plasma-desktop (the `Loader` and the placeholder). Linux Hello writes them, following invariant 6 of the project: changes to other projects go to them as contributions, not into a fork.
 
 ## Outcome
 
@@ -91,4 +92,4 @@ Filled in when KDE answers: the link to the report or discussion, the date, what
 
 | Date | Where | What KDE said | What follows |
 | :-- | :-- | :-- | :-- |
-| (not sent) | | | |
+| 2026-12-22 | [KDE bug 530758](https://bugs.kde.org/show_bug.cgi?id=530758) | No answer yet | The Lead watches the report |
