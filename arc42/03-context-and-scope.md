@@ -7,7 +7,7 @@ owner: "@atterdag"
 concepts: [c4, system-context, arc42, interfaces]
 tags: [architecture, arc42, c4]
 sources: ["README.md", "12-glossary.md", "../workspace.dsl", "../adr/0003-destructive-reset.md", "../adr/0005-provider-path.md", "../adr/0015-face-capture-and-enrolment.md", "../adr/0016-prompt-hosts.md", "../adr/0017-browser-path.md", "../adr/0018-user-policy-layer.md", "../adr/0021-pin-transport.md", "../adr/0023-pam-module-and-login-failure.md", "../spikes/0008-howdy-interface.md", "../spikes/0012-camera-rgb-ir-concurrent.md", "../spikes/0121-uhid-helper-privilege.md", "../spikes/0138-virtual-ctap-session-binding.md", "https://docs.arc42.org/section-3/"]
-date: 2026-11-17
+date: 2026-12-22
 ---
 
 # 3. Context and scope
@@ -94,7 +94,7 @@ The table lists one row per channel. "Started by" says which side opens the conv
 | Camera | (Howdy only) | [Video4Linux (V4L2)](12-glossary.md#v4l2-video4linux), the kernel's camera interface; Howdy holds the infrared stream while it checks a face ([spike 0012](../spikes/0012-camera-rgb-ir-concurrent.md)) | Infrared frames, to Howdy only | Howdy | — |
 | TPM 2.0 | Agent, TPM Credential Provider | The device file `/dev/tpmrm0`, the kernel's TPM resource manager, through the `tss-esapi` library | TPM commands; the PIN travels only inside an encrypted, salted session ([ADR-0021](../adr/0021-pin-transport.md)) | Linux Hello | Not built; the Agent's unit already allows the device |
 | KeePassXC | KeePassXC Provider Bridge | KeePassXC's browser protocol over a local socket, encrypted with NaCl | Requests to find, use or store a passkey | Bridge | Not built |
-| Linux-PAM | Agent (Reset Coordinator) | A PAM conversation the Agent opens itself | The account password, checked before a reset deletes the keys ([ADR-0003](../adr/0003-destructive-reset.md)) | Agent | Not built |
+| [polkit](12-glossary.md#polkit) | Agent (Reset Coordinator) | polkit's interface on the D-Bus system bus | The question whether this caller may reset their own PIN; polkit's own dialog asks for the account password, which the Agent never sees ([ADR-0027](../adr/0027-settings-page-calls.md), point 5) | Agent | Built; tested against a stand-in for polkit, not against the real one |
 | D-Bus system bus | Agent | The Agent owns the name `io.github.LinuxHello.Agent1`; a policy file says who may own it and who may call it | Every request to the Agent and its answers and signals, except a PIN | Callers | Built |
 | systemd | Agent | The unit `linuxhello-agent.service` and the notification socket | Start, restriction, and the watchdog's "still alive" messages | systemd | Built |
 | AppArmor | Agent | The profile `linuxhello-agent`, loaded into the kernel in enforce mode | What the Agent may open; the unit checks that the profile is loaded before it starts | Kernel | Built |
