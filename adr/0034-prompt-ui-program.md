@@ -14,7 +14,7 @@ date: 2026-12-11
 
 ## Status
 
-Accepted, 2026-12-22: option A, decided by the maintainer on [linux-hello#593](https://github.com/LinuxHello/linux-hello/issues/593). Proposed 2026-12-11 for [linux-hello#175](https://github.com/LinuxHello/linux-hello/issues/175). Names of programs, profiles and units are one-way doors (invariant 7 of linux-hello's `AGENTS.md`), so accepting this is the maintainer's decision.
+Accepted, 2026-12-22: option A, decided by the maintainer on [linux-hello#593](https://github.com/LinuxHello/linux-hello/issues/593). Proposed 2026-12-11 for [linux-hello#175](https://github.com/LinuxHello/linux-hello/issues/175). Names of programs, profiles and units are one-way doors (invariant 7 of linux-hello's `AGENTS.md`), so accepting this is the maintainer's decision. Amended 2026-12-22 (accepted, option A of [linux-hello#613](https://github.com/LinuxHello/linux-hello/issues/613)): systemd names the caller's unit, and a click counts only from a process the bus can pin; see *Amendment 2026-12-22*.
 
 ## Context
 
@@ -86,3 +86,24 @@ For the names, `linuxhello-presence` and `linuxhello-confirm` were considered. `
 - Whether the unit ends with the user's session (`BindsTo` the user's runtime directory is one idea).
 - Whether `PrivateNetwork=yes` lets a real Qt program reach the compositor's socket.
 - The members of `Agent1` the window calls. They are added under [ADR-0014](0014-agent-bus.md) in the brief.
+
+## Amendment 2026-12-22 (accepted): systemd names the caller's unit, and a click needs a pinned process
+
+Decided by the maintainer on [linux-hello#613](https://github.com/LinuxHello/linux-hello/issues/613) (option A), on the evidence of [spike 0175](../spikes/0175-prompt-caller-check.md). It replaces how point 3 of the decision learns the caller's control group, and closes the gap that *Harder* names: a process number can be reused.
+
+The spike found two things. The Agent's sandbox hides other users' processes, so the Agent cannot read their control group; systemd answers the same question. And the bus gives a *pidfd* (`ProcessFD`, a handle that keeps pointing at one process) on Ubuntu 26.04, but not on 24.04, where only the process number is known.
+
+1. **The Agent asks systemd which unit the caller is in** and keeps its sandbox. The caller is the window only when that unit is `linuxhello-prompt@<uid>.service` for the caller's own uid. The label and the waiting request are checked as before.
+2. **With `ProcessFD`** the Agent asks with that handle (`GetUnitByPIDFD`). The answer is about the process that called, and the window may do everything this ADR gives it.
+3. **Without `ProcessFD`** the Agent asks with the process number (`GetUnitByPID`). The window is shown and may pass a PIN on, but **its click never counts as presence**. Presence must come from the fingerprint sensor or from the PIN, which the Agent checks itself.
+4. **Anything that fails is a refusal:** no answer from systemd, no process number, another unit, another label.
+
+| Option | Pros | Cons |
+| :-- | :-- | :-- |
+| **A. No click without a pinned process** (chosen) | Passkeys work on 24.04 with a sensor or the PIN; a reused process number cannot forge a click | On 24.04 a person without a sensor types the PIN instead of clicking |
+| B. Refuse the window without a pinned process | One simple rule | No passkey prompt on 24.04 |
+| C. Trust the process number | The same behaviour on both releases | A program of the same user that wins the race for a reused number could click |
+
+**Easier:** the Agent's sandbox stays as it is, and one rule covers both releases.
+
+**Harder:** the Agent's AppArmor profile needs two more calls to systemd, and the window must say why a click is not offered on a release without `ProcessFD`.

@@ -63,3 +63,22 @@ Which one to take is a decision for the maintainer, put as one slide on linux-he
 - The KeePassXC part of [#580](https://github.com/LinuxHello/linux-hello/issues/580) cannot be briefed until that decision is made. P-63 stays as it is: the Agent refuses a website routed to KeePassXC, without a prompt.
 - Section 5's sentence that the provider talks to KeePassXC over its browser protocol is true only with option 1. It is left unchanged until the decision.
 - Nothing about the TPM provider changes.
+
+## Follow-up, 2026-12-22: can Linux Hello read the private key out of KeePassXC?
+
+On 2026-12-22 the maintainer answered [linux-hello#598](https://github.com/LinuxHello/linux-hello/issues/598) with option B: Linux Hello signs with the private key read from the entry. The spike had left one thing unchecked, whether any interface of KeePassXC hands that key out. This follow-up checks it, by reading the source of 2.8.0 only. Nothing was run.
+
+| Way in | What it gives | Source |
+| :-- | :-- | :-- |
+| Browser protocol, `passkeys-get` | A finished signature, never the key | `BrowserService.cpp` |
+| Browser protocol, `get-logins` | User name, password and the fields whose names start with `KPH: `. The key's field, `KPEX_PASSKEY_PRIVATE_KEY_PEM`, is not one of them | `BrowserService::prepareEntry` |
+| The same, after the user adds a field `KPH: …` with the text `{S:KPEX_PASSKEY_PRIVATE_KEY_PEM}` to an entry | By the code, the key: KeePassXC fills such placeholders in before it answers, and does not leave out protected fields. It then also goes to every browser extension that is allowed to read that entry | `Entry.cpp`, `CustomAttribute` |
+| Secret Service (D-Bus) | Every custom field except protected ones. The key is stored as protected | `fdosecrets/objects/Item.cpp`, `Item::attributes` |
+| `keepassxc-cli show --show-protected`, or reading the database file directly | The key, but only with what opens the whole database: its password, key file or hardware key | `cli/Show.cpp`, `cli/DatabaseCommand.cpp` |
+
+**Answer: no interface gives out the key of an ordinary entry.** Two ways remain, and each has a price:
+
+- **Linux Hello opens the database itself.** It must then hold the secret that opens every password the person has, not only their passkeys.
+- **The person edits each passkey entry by hand,** and the key becomes readable to the browser extensions that may read that entry. A new passkey cannot be stored this way without that manual step.
+
+Both also break rules the project has published: invariant 2 of linux-hello's `AGENTS.md` ("Private key material never leaves the TPM or KeePassXC"), the same promise in its `SECURITY.md`, and property P-10. Whether to change those rules is the maintainer's decision, and it stays on linux-hello#598. Until then P-63 holds: a website routed to KeePassXC is refused.
