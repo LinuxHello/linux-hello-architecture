@@ -144,7 +144,7 @@ workspace "Linux Hello" "Biometric- and PIN-gated passkeys and secrets for the L
         faceEnrol -> howdy "Enrol, test, delete through the Agent's face calls, which the face helper serves with howdy add and compare.py; no preview or detection results (ADR-0015; ADR-0023, amendment 2026-12-02)" "subprocess"
         howdy -> camera "Reads the IR stream while it captures" "V4L2"
         pinSettings -> dbusApi "Change PIN, lockout status" "D-Bus"
-        promptUi -> dbusApi "Asks which passkey request to show, tells that the person refused, and announces the PIN it is about to send; the Agent answers only the window it started (ADR-0034)" "D-Bus: GetPasskeyRequest, RefusePasskeyRequest, ExpectPasskeyPin"
+        promptUi -> dbusApi "Asks which passkey request to show and which methods can answer it now, tells that the person refused, and announces the PIN it is about to send; the Agent answers only the window it started (ADR-0034)" "D-Bus: GetPasskeyRequest, GetPasskeyMethods, RefusePasskeyRequest, ExpectPasskeyPin"
         promptUi -> pinSocket "Sends the PIN the person typed for the passkey request it shows, nothing else (ADR-0021, ADR-0034)" "Unix socket, SO_PEERCRED"
 
         # PAM module
