@@ -6,7 +6,7 @@ status: draft
 owner: "@atterdag"
 concepts: [keepassxc, keepassxc-provider, ctap2, client-data, upstream]
 tags: [keepassxc, passkeys, upstream, proposal]
-sources: ["../spikes/0580-keepassxc-behind-the-virtual-key.md", "../adr/0005-provider-path.md", "../adr/0033-ctap2-requests-reach-the-agent.md", "https://github.com/LinuxHello/linux-hello/issues/580", "https://github.com/LinuxHello/linux-hello/issues/598", "https://github.com/keepassxreboot/keepassxc/tree/2.8.0/src/browser"]
+sources: ["../adr/0035-portable-passkeys-in-a-separate-database.md", "../spikes/0580-keepassxc-behind-the-virtual-key.md", "../adr/0005-provider-path.md", "../adr/0033-ctap2-requests-reach-the-agent.md", "https://github.com/LinuxHello/linux-hello/issues/580", "https://github.com/LinuxHello/linux-hello/issues/598", "https://github.com/keepassxreboot/keepassxc/tree/2.8.0/src/browser"]
 date: 2026-12-11
 issue: https://github.com/LinuxHello/linux-hello/issues/598
 ---
@@ -17,7 +17,7 @@ Linux Hello wants to offer passkeys kept in the password manager KeePassXC throu
 
 ## Where this stands
 
-- **On hold:** asking KeePassXC was option A of the decision [linux-hello#598](https://github.com/LinuxHello/linux-hello/issues/598). On 2026-12-22 the maintainer chose option B instead, Linux Hello signing with the key read from KeePassXC. [The follow-up of spike 0580](../spikes/0580-keepassxc-behind-the-virtual-key.md#follow-up-2026-12-22-can-linux-hello-read-the-private-key-out-of-keepassxc) found that no interface gives that key out, so the decision is open on that issue again. Do not send the request before it is settled.
+- **Not waited for:** Linux Hello asks KeePassXC and at the same time fills the gap itself (the maintainer's rule of 2026-12-22). The proposed gap-filler is [ADR-0035](../adr/0035-portable-passkeys-in-a-separate-database.md), a separate KeePassXC database that holds only passkeys. The maintainer decides on it in [linux-hello#598](https://github.com/LinuxHello/linux-hello/issues/598), and this request is sent once he has answered there.
 - **Built and tested:** the Agent refuses every website that the routing policy sends to KeePassXC, without a prompt (property P-63 in linux-hello's `docs/security/properties.md`).
 - **Draft:** the request below. It has not been sent.
 - **Open:** KeePassXC's answer. Also open, and not part of this request: where the KeePassXC provider runs, since KeePassXC's socket is in the user's session and the Agent is a system service.
