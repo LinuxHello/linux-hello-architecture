@@ -13,14 +13,15 @@ issue: https://github.com/LinuxHello/linux-hello/issues/598
 
 # Passkeys over a client-data hash: the request to KeePassXC
 
-Linux Hello wants to offer passkeys kept in the password manager KeePassXC through its virtual security key, so that a person can choose, per website, whether a passkey lives in the computer's TPM chip or in their KeePassXC database. [Spike 0580](../spikes/0580-keepassxc-behind-the-virtual-key.md) found that KeePassXC's browser protocol cannot do this today: it signs client data that it writes itself, while a security key only ever receives the hash of the browser's client data. This note says what Linux Hello would ask KeePassXC to add, and gives the text of the request, ready for the maintainer to send. After reading it you know what is asked, what is not, and what Linux Hello does until KeePassXC answers.
+Linux Hello wants to offer passkeys kept in the password manager KeePassXC through its virtual security key, so that a person can choose, per website, whether a passkey lives in the computer's TPM chip or in their KeePassXC database. [Spike 0580](../spikes/0580-keepassxc-behind-the-virtual-key.md) found that KeePassXC's browser protocol cannot do this today: it signs client data that it writes itself, while a security key only ever receives the hash of the browser's client data. This note says what Linux Hello asked KeePassXC to add, gives the text of the request, and records the answer: KeePassXC turned it down as it was put. After reading it you know what was asked, what was not, and what Linux Hello does instead.
 
 ## Where this stands
 
 - **Sent** on 2026-12-22 under the maintainer's name: [keepassxc#14318](https://github.com/keepassxreboot/keepassxc/issues/14318).
+- **Answered and closed** the same day, as a duplicate of KeePassXC's work on desktop app integration. See [Outcome](#outcome).
 - **Not waited for:** Linux Hello fills the gap itself with a separate KeePassXC database that holds only passkeys ([ADR-0035](../adr/0035-portable-passkeys-in-a-separate-database.md), accepted).
 - **Built and tested:** the Agent refuses every website that the routing policy sends to KeePassXC, without a prompt (property P-63 in linux-hello's `docs/security/properties.md`).
-- **Open:** KeePassXC's answer. Also open, and not part of this request: where the KeePassXC provider runs, since KeePassXC's socket is in the user's session and the Agent is a system service.
+- **Open,** and not part of this request: where the KeePassXC provider runs, since KeePassXC's socket is in the user's session and the Agent is a system service.
 
 ## What Linux Hello needs
 
@@ -55,4 +56,11 @@ KeePassXC keeps the private key, its own confirmation prompt, and its rules for 
 
 ## Outcome
 
-None yet. Related: in [keepassxc#12667](https://github.com/keepassxreboot/keepassxc/issues/12667) KeePassXC declined to emulate a security key itself. This request does not ask for that: Linux Hello is the security key, and KeePassXC would only sign.
+**Turned down as it was put, on 2026-12-22.** Two KeePassXC maintainers answered:
+
+- The reply without `clientDataJSON` is not acceptable if it breaks compatibility with normal passkey use.
+- KeePassXC would not integrate with one particular third-party program, but would with a protocol: if Linux desktops adopt a standard here, they are open to it. They also noted that Linux Hello is at an early stage (pre-alpha).
+
+Linux Hello does not dispute the closure. Portable passkeys stay in the separate database of [ADR-0035](../adr/0035-portable-passkeys-in-a-separate-database.md). The way back to this request would be a standard shared by several desktops. Linux Hello knows of none today.
+
+Related: in [keepassxc#12667](https://github.com/keepassxreboot/keepassxc/issues/12667) KeePassXC declined to emulate a security key itself. This request does not ask for that: Linux Hello is the security key, and KeePassXC would only sign.

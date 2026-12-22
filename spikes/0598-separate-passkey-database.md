@@ -37,7 +37,9 @@ A throwaway program with the Rust library `keepass` 0.18.9 (MIT licence, its `sa
 
 **The loss.** A website would have accepted a passkey that then exists nowhere. The likely cause, read in the source and not proven: KeePassXC reloads the file while the dialog is open and then stores the new passkey in the copy it has already replaced. Any program that changes the file at that moment, such as a file synchroniser, would trigger it too. In four other tries, with the write shortly after the confirmation, nothing was lost.
 
-**Also in KeePassXC 2.8.0.** The loss was tried again on 2.8.0, the latest release, with KeePassXC's own command-line tool making the outside change: 3 of 3 passkeys were lost, and 2 of 2 were saved when nothing changed the file. It is reported to KeePassXC as [keepassxc#14319](https://github.com/keepassxreboot/keepassxc/issues/14319).
+**Also in KeePassXC 2.8.0.** The loss was tried again on 2.8.0, the latest release, with KeePassXC's own command-line tool making the outside change: 3 of 3 passkeys were lost, and 2 of 2 were saved when nothing changed the file. It was reported to KeePassXC as [keepassxc#14319](https://github.com/keepassxreboot/keepassxc/issues/14319).
+
+**Fixed in KeePassXC, not yet released.** KeePassXC closed the report as a duplicate: the fix ([keepassxc#14011](https://github.com/keepassxreboot/keepassxc/pull/14011)) was merged into its development code on 2026-11-12, after 2.8.0. It closes the dialog when the database is reloaded, replaced or locked, so the registration fails visibly instead of losing the passkey. It is planned for 2.8.1, which has no date. The fix was read in the source, not tried.
 
 **File versions.** The library writes only KDBX 4. `keepassxc-cli db-create` made a KDBX 3.1 file, which the library refuses to write. KeePassXC saves as KDBX 4.0, and the library refuses that too until its `upgrade` call raises the file to 4.1. KeePassXC reads the result.
 
@@ -51,8 +53,8 @@ A throwaway program with the Rust library `keepass` 0.18.9 (MIT licence, its `sa
 2. **Write a new file, read it back, check that the old one has not changed since it was read, and only then replace it.** If it has changed, start again from the new content.
 3. **Create the database itself, as KDBX 4,** and refuse an older format with a clear message.
 
-What remains: if Linux Hello stores a new passkey at the same moment as the person registers another one in KeePassXC, KeePassXC loses its own. The documentation must say so. A fix belongs in KeePassXC and is asked for there (keepassxc#14319).
+What remains: if Linux Hello stores a new passkey at the same moment as the person registers another one in KeePassXC, KeePassXC loses its own. The documentation must say so. This was seen on KeePassXC 2.7.10 and 2.8.0; the fix is planned for 2.8.1 (keepassxc#14319).
 
 ## Not checked
 
-The other checks of the table on KeePassXC 2.8.0; a real browser or website; two computers synchronising the file; a file with several hundred passkeys; how long opening takes with stronger password settings.
+KeePassXC's fix for the lost passkey; the other checks of the table on KeePassXC 2.8.0; a real browser or website; two computers synchronising the file; a file with several hundred passkeys; how long opening takes with stronger password settings.

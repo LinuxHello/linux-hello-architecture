@@ -14,7 +14,7 @@ date: 2026-12-22
 
 ## Status
 
-Accepted, 2026-12-22: option H, decided by the maintainer on [linux-hello#598](https://github.com/LinuxHello/linux-hello/issues/598). It changes a published security promise (invariant 2 of linux-hello's `AGENTS.md`). [Spike 0598](../spikes/0598-separate-passkey-database.md) tried it with a real KeePassXC; decision 7 comes from it. The provider is not built. Amendment proposed 2026-12-22: where the file lives, which account the bridge runs as, and how its password is kept and typed (see *Amendment 2026-12-22*).
+Accepted, 2026-12-22: option H, decided by the maintainer on [linux-hello#598](https://github.com/LinuxHello/linux-hello/issues/598). It changes a published security promise (invariant 2 of linux-hello's `AGENTS.md`). [Spike 0598](../spikes/0598-separate-passkey-database.md) tried it with a real KeePassXC; decision 7 comes from it. The provider is not built. KeePassXC turned down the request of decision 6 on the same day (see *KeePassXC's answers*); the decision stands. Amendment proposed 2026-12-22: where the file lives, which account the bridge runs as, and how its password is kept and typed (see *Amendment 2026-12-22*).
 
 ## Context
 
@@ -63,8 +63,18 @@ What makes a gap-filler possible, read in the source of KeePassXC 2.8.0. The fir
 
 - **The promise is weaker.** For portable passkeys, someone who takes over the bridge while it signs can copy the key. For TPM passkeys nothing changes.
 - Linux Hello writes a file that holds irreplaceable keys, with a library whose writing is experimental.
-- **KeePassXC can lose a passkey of its own.** If the file changes while its "register a passkey" dialog is open, it reports success but does not store the passkey (6 of 6 tries in spike 0598, and 3 of 3 on KeePassXC 2.8.0; reported as [keepassxc#14319](https://github.com/keepassxreboot/keepassxc/issues/14319)). Decision 7 makes that rare, not impossible, and the documentation must say so.
+- **KeePassXC can lose a passkey of its own.** If the file changes while its "register a passkey" dialog is open, it reports success but does not store the passkey (6 of 6 tries in spike 0598, and 3 of 3 on KeePassXC 2.8.0; reported as [keepassxc#14319](https://github.com/keepassxreboot/keepassxc/issues/14319)). KeePassXC has since fixed this in its development code, but no release has the fix yet (see *KeePassXC's answers*). Decision 7 makes the loss rare, not impossible, and the documentation must say so for the releases without the fix.
 - A new dependency with its own cryptography must pass `cargo-deny`, and its writing needs fuzzing and tests against a real KeePassXC.
+
+## KeePassXC's answers, 2026-12-22
+
+KeePassXC's maintainers answered both messages on the day they were sent, and closed both as duplicates. Neither answer changes the decision.
+
+**The request to sign for Linux Hello (decision 6) was turned down as it was put** ([keepassxc#14318](https://github.com/keepassxreboot/keepassxc/issues/14318)). One maintainer wrote that it is not acceptable if it breaks normal passkey use. Another counted it as part of their wish to work with desktop apps, and said that KeePassXC would support a protocol, for example a standard that Linux desktops adopt, but not one particular program. They also noted that Linux Hello is at an early stage (pre-alpha).
+
+So the separate database is not a stopgap with an end in sight. Decision 6's switch to KeePassXC's own signing stays possible, but it would need such a standard first, and Linux Hello knows of none today.
+
+**The lost passkey was already fixed** ([keepassxc#14319](https://github.com/keepassxreboot/keepassxc/issues/14319)). The change ([keepassxc#14011](https://github.com/keepassxreboot/keepassxc/pull/14011), merged on 2026-11-12) closes the "register a passkey" dialog when the database is reloaded, replaced or locked. The person then has to register again, instead of being told that a passkey was saved when it was not. This was read in the source, not tried. The fix is planned for KeePassXC 2.8.1, which has no date; version 2.8.0 does not have it. Decision 7 stays, because people will keep using releases without the fix.
 
 ## Not decided or not checked
 
