@@ -13,7 +13,7 @@ issue: https://github.com/LinuxHello/linux-hello/issues/658
 
 # Spike 0658: where the passkey file lives, and how the PIN opens it
 
-Linux Hello will keep *portable* passkeys, the ones a person can copy to another computer, in a file of the password manager KeePassXC that holds only passkeys ([ADR-0035](../adr/0035-portable-passkeys-in-a-separate-database.md)). A small program of Linux Hello, the *KeePassXC bridge*, opens that file and signs. The decision left three things open, without which the bridge cannot run. This note says what was tried for each, what works, and what the maintainer still has to decide.
+Linux Hello will keep *portable* passkeys, the ones a person can copy to another computer, in a file of the password manager KeePassXC that holds only passkeys ([ADR-0035](../adr/0035-portable-passkeys-in-a-separate-database.md)). A small program of Linux Hello, the *KeePassXC bridge*, opens that file and signs. The decision left three things open, without which the bridge cannot run. This note says what was tried for each, what works, and what was decided from it.
 
 ## Question
 
@@ -61,7 +61,7 @@ The last row is no loss against today: the file is the person's own, so every pr
 2. **The password can be sealed under the person's root key.** The rules are then those of every other key: the PIN opens it, and a match only inside the unlock window of [ADR-0029](../adr/0029-biometric-unlock-tpm-policy.md).
 3. **The password can travel the way the PIN does:** typed into a program that may take the PIN, and sent over the Agent's PIN socket instead of the message bus ([ADR-0021](../adr/0021-pin-transport.md)). This was reasoned from the existing design and not tried.
 
-All three are proposed as an amendment to [ADR-0035](../adr/0035-portable-passkeys-in-a-separate-database.md); they are the maintainer's to accept, because they decide who can reach the passkeys.
+All three are in the amendment of [ADR-0035](../adr/0035-portable-passkeys-in-a-separate-database.md), which the maintainer accepted on 2026-12-22 ([linux-hello#661](https://github.com/LinuxHello/linux-hello/issues/661)). They were the maintainer's to accept because they decide who can reach the passkeys.
 
 ## Not checked
 
