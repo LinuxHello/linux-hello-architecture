@@ -82,3 +82,5 @@ On 2026-12-22 the maintainer answered [linux-hello#598](https://github.com/Linux
 - **The person edits each passkey entry by hand,** and the key becomes readable to the browser extensions that may read that entry. A new passkey cannot be stored this way without that manual step.
 
 Both also break rules the project has published: invariant 2 of linux-hello's `AGENTS.md` ("Private key material never leaves the TPM or KeePassXC"), the same promise in its `SECURITY.md`, and property P-10. Whether to change those rules is the maintainer's decision, and it stays on linux-hello#598. Until then P-63 holds: a website routed to KeePassXC is refused.
+
+**A third way, added later on 2026-12-22:** both ways above assume the person's normal database. A separate KeePassXC database that holds only passkeys avoids handing over the secret to their passwords. It still puts a portable passkey's private key in Linux Hello's memory while it signs, so it changes invariant 2 too. It is proposed in [ADR-0035](../adr/0035-portable-passkeys-in-a-separate-database.md).
