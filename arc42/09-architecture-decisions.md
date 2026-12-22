@@ -52,6 +52,7 @@ These ADRs decide how Linux Hello works. Each row says in one sentence what the 
 | [ADR-0025](../adr/0025-virtual-key-per-user-session.md) | The virtual security key belongs to one user, and exists only while that user's session is in front and unlocked, so that a second person logged in on the same computer cannot use it. Amends ADR-0017. | accepted |
 | [ADR-0030](../adr/0030-uhid-helper-names-and-agent-link.md) | The program that creates the virtual security key is called `linuxhello-ctap` (with an account, profile, unit and bus name of the same name), and it creates or removes a user's key only when the Agent calls it over the system bus. | accepted |
 | [ADR-0033](../adr/0033-ctap2-requests-reach-the-agent.md) | The virtual security key's helper reads the browser's request and makes one typed call per command on the Agent; only the helper's account may make those calls, and only for a user whose virtual key exists. The Agent decides, asks the user and calls the providers; the helper never does. Amends ADR-0014 and ADR-0030. | accepted |
+| [ADR-0034](../adr/0034-prompt-ui-program.md) | The passkey confirmation window is the program `linuxhello-prompt`. Only the Agent starts it, as `linuxhello-prompt@<uid>.service`, and accepts it only when its AppArmor label and system control group match a unit it started. | accepted |
 
 **The Agent and how programs talk to it**
 

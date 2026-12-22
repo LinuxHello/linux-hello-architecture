@@ -2,7 +2,7 @@
 type: adr
 subject: The names of the Prompt UI program (crate, program, AppArmor profile, systemd unit, polkit rule) and how the Agent starts it and knows it is its own
 artifact: adr
-status: proposed
+status: accepted
 owner: "@atterdag"
 concepts: [prompt-ui, apparmor, systemd, polkit, cgroup, peer-credentials, presence, naming]
 tags: [adr, naming, security]
@@ -14,7 +14,7 @@ date: 2026-12-11
 
 ## Status
 
-Proposed, 2026-12-11, for [linux-hello#175](https://github.com/LinuxHello/linux-hello/issues/175); the decision is [linux-hello#593](https://github.com/LinuxHello/linux-hello/issues/593). Names of programs, profiles and units are one-way doors (invariant 7 of linux-hello's `AGENTS.md`), so accepting this is the maintainer's decision.
+Accepted, 2026-12-22: option A, decided by the maintainer on [linux-hello#593](https://github.com/LinuxHello/linux-hello/issues/593). Proposed 2026-12-11 for [linux-hello#175](https://github.com/LinuxHello/linux-hello/issues/175). Names of programs, profiles and units are one-way doors (invariant 7 of linux-hello's `AGENTS.md`), so accepting this is the maintainer's decision.
 
 ## Context
 
