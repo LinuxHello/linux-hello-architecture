@@ -40,9 +40,9 @@ Today Linux Hello links no LGPL library. The candidate, if a CTAP library is nee
 
 ### C3: Reach GPL programs only across a process boundary
 
-KeePassXC and fprintd are under the GPL. Linux Hello may use them only as separate programs that it talks to: over [D-Bus](12-glossary.md#d-bus), the Linux message bus; through [PAM](12-glossary.md#pam), the Linux sign-in framework; over a local socket; or through KeePassXC's browser protocol. It never uses them by linking their code. The Free Software Foundation, which wrote the GPL, treats linking as making one combined work, but treats two programs that exchange messages as separate works ([spike 0013](../spikes/0013-upstream-licences.md)).
+KeePassXC and fprintd are under the GPL. Linux Hello may use them only as separate programs that it talks to: over [D-Bus](12-glossary.md#d-bus), the Linux message bus; through [PAM](12-glossary.md#pam), the Linux sign-in framework; over a local socket; or through a file that both can read. It never uses them by linking their code. The Free Software Foundation, which wrote the GPL, treats linking as making one combined work, but treats two programs that exchange messages as separate works ([spike 0013](../spikes/0013-upstream-licences.md)).
 
-This is why the Agent asks fprintd over D-Bus to check a finger, and why the KeePassXC bridge speaks KeePassXC's browser protocol over a local socket ([section 3.2](03-context-and-scope.md#32-technical-context)).
+This is why the Agent asks fprintd over D-Bus to check a finger, and why the KeePassXC bridge shares a passkey database with KeePassXC instead of using its code ([ADR-0035](../adr/0035-portable-passkeys-in-a-separate-database.md)).
 
 ### C4: Changes to upstream go upstream
 
@@ -62,7 +62,7 @@ All code of Linux Hello is under the LGPL, version 3 or later ([ADR-0002](../adr
 
 | Program | Licence | How Linux Hello reaches it |
 | :-- | :-- | :-- |
-| KeePassXC | GPL-2.0 or GPL-3.0 | As a separate program, over its browser protocol (C3) |
+| KeePassXC | GPL-2.0 or GPL-3.0 | As a separate program (C3). The two share a file, a KDBX database that holds only passkeys ([ADR-0035](../adr/0035-portable-passkeys-in-a-separate-database.md)); Linux Hello reads it with an MIT-licensed library |
 | fprintd | GPL-2.0-or-later | As a separate program, over D-Bus (C3). Its own library, libfprint, was not checked; Linux Hello does not link it |
 | Howdy | MIT | As a separate program, run as a subprocess. Linking would be allowed but is not planned |
 | libwebauthn | LGPL-2.1-or-later | Would be linked, if a CTAP library is needed (C2). Not used today |

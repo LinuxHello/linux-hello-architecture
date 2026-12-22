@@ -255,7 +255,7 @@ A desktop environment for Linux: the panel, the windows, the login screen, the l
 
 ### KeePassXC
 
-A free password manager that keeps passwords and, since version 2.7.7, passkeys in an encrypted file (a KDBX database) that the user can sync between machines. It serves passkeys to browsers through its own browser extension. Linux Hello reaches it over that extension's protocol, through a Unix socket, so that its passkeys work outside the browser too.
+A free password manager that keeps passwords and, since version 2.7.7, passkeys in an encrypted file (a KDBX database) that the user can sync between machines. It serves passkeys to browsers through its own browser extension. Linux Hello shares a second database with it that holds only passkeys, so that those passkeys work outside the browser too ([ADR-0035](../adr/0035-portable-passkeys-in-a-separate-database.md)). It never opens the database with the person's passwords.
 
 ### kscreenlocker
 
@@ -429,7 +429,7 @@ What happens at the login screen when Linux Hello cannot decide: the PAM module 
 
 ### KeePassXC provider
 
-Also called the KeePassXC Provider Bridge. The part of Linux Hello that serves *portable* passkeys kept in KeePassXC to the Virtual CTAP Authenticator. Not built.
+Also called the KeePassXC Provider Bridge. The part of Linux Hello that serves *portable* passkeys, kept in a KeePassXC database that holds only passkeys, to the Virtual CTAP Authenticator. Not built.
 
 ### linuxhello-ctl
 

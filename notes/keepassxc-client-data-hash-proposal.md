@@ -17,9 +17,9 @@ Linux Hello wants to offer passkeys kept in the password manager KeePassXC throu
 
 ## Where this stands
 
-- **Not waited for:** Linux Hello asks KeePassXC and at the same time fills the gap itself (the maintainer's rule of 2026-12-22). The proposed gap-filler is [ADR-0035](../adr/0035-portable-passkeys-in-a-separate-database.md), a separate KeePassXC database that holds only passkeys. The maintainer decides on it in [linux-hello#598](https://github.com/LinuxHello/linux-hello/issues/598), and this request is sent once he has answered there.
+- **Sent** on 2026-12-22 under the maintainer's name: [keepassxc#14318](https://github.com/keepassxreboot/keepassxc/issues/14318).
+- **Not waited for:** Linux Hello fills the gap itself with a separate KeePassXC database that holds only passkeys ([ADR-0035](../adr/0035-portable-passkeys-in-a-separate-database.md), accepted).
 - **Built and tested:** the Agent refuses every website that the routing policy sends to KeePassXC, without a prompt (property P-63 in linux-hello's `docs/security/properties.md`).
-- **Draft:** the request below. It has not been sent.
 - **Open:** KeePassXC's answer. Also open, and not part of this request: where the KeePassXC provider runs, since KeePassXC's socket is in the user's session and the Agent is a system service.
 
 ## What Linux Hello needs
@@ -55,4 +55,4 @@ KeePassXC keeps the private key, its own confirmation prompt, and its rules for 
 
 ## Outcome
 
-None yet.
+None yet. Related: in [keepassxc#12667](https://github.com/keepassxreboot/keepassxc/issues/12667) KeePassXC declined to emulate a security key itself. This request does not ask for that: Linux Hello is the security key, and KeePassXC would only sign.
