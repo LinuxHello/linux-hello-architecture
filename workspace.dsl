@@ -45,7 +45,7 @@ workspace "Linux Hello" "Biometric- and PIN-gated passkeys and secrets for the L
 
             kpxcBridge = container "KeePassXC Provider Bridge" "Portable passkeys from KeePassXC" "Rust daemon" {
                 kpxcProviderApi = component "Provider Interface" "Credential operations the Agent calls for a request it allowed (ADR-0005, ADR-0033)" "zbus"
-                kpxcClient = component "KeePassXC Protocol Client" "Encrypted browser-protocol channel to KeePassXC" "Rust, NaCl box"
+                kpxcDatabase = component "Passkey Database" "Reads and writes the KDBX 4 file that holds only passkeys, shared with KeePassXC, and signs with them; writes only when a passkey is created or deleted (ADR-0035)" "Rust, keepass"
             }
 
             ctapHelper = container "Virtual CTAP Authenticator" "Presents Linux Hello as a FIDO security key to browsers and apps; reads each request and passes it to the Agent as one typed call, and decides nothing itself (ADR-0005 option B, ADR-0033)" "Rust daemon, uhid (privileged helper)" {
@@ -195,8 +195,8 @@ workspace "Linux Hello" "Biometric- and PIN-gated passkeys and secrets for the L
         tpmFfi -> tpm "Commands" "/dev/tpmrm0"
         dbusApi -> kpxcProviderApi "Credential operations for a request it allowed (ADR-0033)" "D-Bus"
         kpxcProviderApi -> dbusApi "Checks unlock and policy" "D-Bus"
-        kpxcProviderApi -> kpxcClient "Get or create passkey"
-        kpxcClient -> keepassxc "Browser protocol" "Unix socket"
+        kpxcProviderApi -> kpxcDatabase "Get or create passkey"
+        kpxcDatabase -> keepassxc "Shares the passkey database (ADR-0035)" "KDBX 4 file"
 
         # Policy
         policyEngine -> adminPolicyStore "Reads; locked keys win" "TOML"

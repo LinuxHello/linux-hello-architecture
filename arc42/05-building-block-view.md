@@ -112,7 +112,7 @@ The table lists the containers so that you can look one up. The subsections afte
 
 **What it is.** A service that serves *portable* passkeys: passkeys kept in the password manager KeePassXC, which the user can copy to another computer, unlike the device-bound ones above.
 
-**What it does.** It asks KeePassXC for a passkey, or to store a new one, over KeePassXC's own browser protocol, an encrypted channel on a local socket.
+**What it does.** It opens a KeePassXC database that holds only passkeys, under the PIN, and signs with the passkeys in it or stores a new one. The person can open the same file in KeePassXC. It never opens the database with their passwords ([ADR-0035](../adr/0035-portable-passkeys-in-a-separate-database.md)).
 
 **State: not built.**
 
@@ -243,14 +243,14 @@ Notice that the Provider Interface checks with the Agent before it signs anythin
 
 The diagram shows the two pieces of the KeePassXC Provider Bridge.
 
-![C4 component view of the KeePassXC Provider Bridge: the Provider Interface called by the Agent, and the KeePassXC Protocol Client that talks to KeePassXC](../diagrams/KeePassXCBridge.svg)
+![C4 component view of the KeePassXC Provider Bridge: the Provider Interface called by the Agent, and the Passkey Database that reads and writes the file shared with KeePassXC](../diagrams/KeePassXCBridge.svg)
 
 Notice that the bridge offers the same Provider Interface as the TPM provider, so the Agent treats both stores alike.
 
 | Component | What it does | State |
 | :-- | :-- | :-- |
 | Provider Interface | The same calls as the TPM provider's interface. | Not built |
-| KeePassXC Protocol Client | Talks to KeePassXC over its browser protocol, encrypted with NaCl, a small encryption library. | Not built |
+| Passkey Database | Reads and writes the KDBX file that holds only passkeys, and signs with them. | Not built |
 
 ### Virtual CTAP
 

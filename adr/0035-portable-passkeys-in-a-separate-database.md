@@ -2,11 +2,11 @@
 type: adr
 subject: Linux Hello serves portable passkeys from a separate KeePassXC database that holds only passkeys, instead of waiting for KeePassXC to sign for it
 artifact: adr
-status: proposed
+status: accepted
 owner: "@atterdag"
 concepts: [keepassxc, keepassxc-provider, portable-passkeys, kdbx, tpm, key-custody, upstream]
 tags: [adr, security, keepassxc, passkeys]
-sources: ["0005-provider-path.md", "0018-user-policy-layer.md", "0029-biometric-unlock-tpm-policy.md", "0033-ctap2-requests-reach-the-agent.md", "../spikes/0580-keepassxc-behind-the-virtual-key.md", "../notes/keepassxc-client-data-hash-proposal.md", "../arc42/02-constraints.md", "https://github.com/LinuxHello/linux-hello/issues/580", "https://github.com/LinuxHello/linux-hello/issues/598", "https://github.com/keepassxreboot/keepassxc/tree/2.8.0/src", "https://crates.io/crates/keepass/0.18.9"]
+sources: ["0005-provider-path.md", "0018-user-policy-layer.md", "0029-biometric-unlock-tpm-policy.md", "0033-ctap2-requests-reach-the-agent.md", "../spikes/0580-keepassxc-behind-the-virtual-key.md", "../spikes/0598-separate-passkey-database.md", "../notes/keepassxc-client-data-hash-proposal.md", "../arc42/02-constraints.md", "https://github.com/LinuxHello/linux-hello/issues/580", "https://github.com/LinuxHello/linux-hello/issues/598", "https://github.com/keepassxreboot/keepassxc/tree/2.8.0/src", "https://crates.io/crates/keepass/0.18.9"]
 date: 2026-12-22
 ---
 
@@ -14,7 +14,7 @@ date: 2026-12-22
 
 ## Status
 
-Proposed, 2026-12-22, for [linux-hello#598](https://github.com/LinuxHello/linux-hello/issues/598). It changes a published security promise (invariant 2 of linux-hello's `AGENTS.md`), so accepting it is the maintainer's decision. Nothing of it is built.
+Accepted, 2026-12-22: option H, decided by the maintainer on [linux-hello#598](https://github.com/LinuxHello/linux-hello/issues/598). It changes a published security promise (invariant 2 of linux-hello's `AGENTS.md`). [Spike 0598](../spikes/0598-separate-passkey-database.md) tried it with a real KeePassXC; decision 7 comes from it. The provider is not built.
 
 ## Context
 
@@ -24,7 +24,7 @@ A *portable* passkey is one the person can copy to another computer. Linux Hello
 
 Linux Hello can ask KeePassXC for the missing request. The maintainer's rule of 2026-12-22 is that Linux Hello may ask upstream but does not wait: it fills the gap itself at the same time ([constraint C4](../arc42/02-constraints.md#c4-changes-to-upstream-go-upstream)).
 
-What makes a gap-filler possible, read in the source of KeePassXC 2.8.0 and not tried:
+What makes a gap-filler possible, read in the source of KeePassXC 2.8.0. The first and third point were also tried with KeePassXC 2.7.10 (spike 0598):
 
 - A passkey is an ordinary entry with documented field names (`KPEX_PASSKEY_PRIVATE_KEY_PEM`, `KPEX_PASSKEY_RELYING_PARTY` and others, in `EntryAttributes.cpp`).
 - KeePassXC can have several databases open. An entry in a group named `AutoOpen` opens a second database along with the first (`DatabaseWidget::processAutoOpen`), and its browser part searches all open databases when that setting is on (`searchInAllDatabases` in `BrowserService.cpp`).
@@ -49,7 +49,8 @@ What makes a gap-filler possible, read in the source of KeePassXC 2.8.0 and not 
 3. **Never the main database.** Linux Hello does not ask for, store or accept the secret of a database that holds anything besides passkeys. If it finds another kind of entry in the file, it refuses to serve from it.
 4. **One confined process.** Only the KeePassXC Provider Bridge reads the file and signs. It clears the key from memory after each signature. The Agent never receives the key.
 5. **Invariant 2 is reworded** when this is accepted, in the same change as `SECURITY.md` and property P-10: "The private key of a device-bound passkey never leaves the TPM. The private key of a portable passkey is stored only in the person's KeePassXC passkey database and is used only inside the KeePassXC Provider Bridge."
-6. **The request to KeePassXC still goes out** ([its text](../notes/keepassxc-client-data-hash-proposal.md)). When a KeePassXC release can sign over a client-data hash, the bridge uses that instead, decision 2's copy of the password is deleted, and invariant 2 gets its present wording back. The passkeys do not move, because the file is already KeePassXC's.
+6. **KeePassXC is asked at the same time** ([keepassxc#14318](https://github.com/keepassxreboot/keepassxc/issues/14318), [its text](../notes/keepassxc-client-data-hash-proposal.md)). When a KeePassXC release can sign over a client-data hash, the bridge uses that instead, decision 2's copy of the password is deleted, and invariant 2 gets its present wording back. The passkeys do not move, because the file is already KeePassXC's.
+7. **Linux Hello writes the file only when a passkey is created or deleted,** never when it signs. It writes a new file, reads it back, checks that the old one has not changed meanwhile, and only then replaces it. It creates the database itself as KDBX 4 and refuses older formats.
 
 ## Consequences
 
@@ -61,12 +62,12 @@ What makes a gap-filler possible, read in the source of KeePassXC 2.8.0 and not 
 **Harder:**
 
 - **The promise is weaker.** For portable passkeys, someone who takes over the bridge while it signs can copy the key. For TPM passkeys nothing changes.
-- Linux Hello writes a file that holds irreplaceable keys, with a library whose writing is experimental. Every write goes to a new file, is read back, and replaces the old one only then.
-- KeePassXC and Linux Hello may both have the file open. The bridge must notice a change made by the other and never overwrite it.
+- Linux Hello writes a file that holds irreplaceable keys, with a library whose writing is experimental.
+- **KeePassXC can lose a passkey of its own.** If the file changes while its "register a passkey" dialog is open, it reports success but does not store the passkey (6 of 6 tries in spike 0598). Decision 7 makes that rare, not impossible, and the documentation must say so.
 - A new dependency with its own cryptography must pass `cargo-deny`, and its writing needs fuzzing and tests against a real KeePassXC.
 
 ## Not decided or not checked
 
-- A spike must show, with a real KeePassXC, that a file written by the `keepass` library opens, that a passkey in it works through KeePassXC-Browser, and what happens when both programs save.
+- The trial used KeePassXC 2.7.10 and a script in place of a browser. Version 2.8.0, a real website and a synchronised file were not tried.
 - Where the file lives and which account the bridge runs as. The bridge must read a file that belongs to the person, while the Agent is a system service.
 - How the person types the database password: it must not go through a program that [ADR-0021](0021-pin-transport.md) would not trust with the PIN.
