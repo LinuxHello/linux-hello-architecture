@@ -6,7 +6,7 @@ status: accepted
 owner: "@atterdag"
 concepts: [keepassxc, keepassxc-provider, portable-passkeys, kdbx, tpm, key-custody, upstream]
 tags: [adr, security, keepassxc, passkeys]
-sources: ["0005-provider-path.md", "0018-user-policy-layer.md", "0029-biometric-unlock-tpm-policy.md", "0033-ctap2-requests-reach-the-agent.md", "../spikes/0580-keepassxc-behind-the-virtual-key.md", "../spikes/0598-separate-passkey-database.md", "../notes/keepassxc-client-data-hash-proposal.md", "../arc42/02-constraints.md", "https://github.com/LinuxHello/linux-hello/issues/580", "https://github.com/LinuxHello/linux-hello/issues/598", "https://github.com/keepassxreboot/keepassxc/tree/2.8.0/src", "https://crates.io/crates/keepass/0.18.9"]
+sources: ["0005-provider-path.md", "0018-user-policy-layer.md", "0029-biometric-unlock-tpm-policy.md", "0033-ctap2-requests-reach-the-agent.md", "../spikes/0580-keepassxc-behind-the-virtual-key.md", "../spikes/0598-separate-passkey-database.md", "../spikes/0658-where-the-passkey-file-lives.md", "../notes/keepassxc-client-data-hash-proposal.md", "../arc42/02-constraints.md", "https://github.com/LinuxHello/linux-hello/issues/580", "https://github.com/LinuxHello/linux-hello/issues/598", "https://github.com/keepassxreboot/keepassxc/tree/2.8.0/src", "https://crates.io/crates/keepass/0.18.9"]
 date: 2026-12-22
 ---
 
@@ -14,7 +14,7 @@ date: 2026-12-22
 
 ## Status
 
-Accepted, 2026-12-22: option H, decided by the maintainer on [linux-hello#598](https://github.com/LinuxHello/linux-hello/issues/598). It changes a published security promise (invariant 2 of linux-hello's `AGENTS.md`). [Spike 0598](../spikes/0598-separate-passkey-database.md) tried it with a real KeePassXC; decision 7 comes from it. The provider is not built.
+Accepted, 2026-12-22: option H, decided by the maintainer on [linux-hello#598](https://github.com/LinuxHello/linux-hello/issues/598). It changes a published security promise (invariant 2 of linux-hello's `AGENTS.md`). [Spike 0598](../spikes/0598-separate-passkey-database.md) tried it with a real KeePassXC; decision 7 comes from it. The provider is not built. Amendment proposed 2026-12-22: where the file lives, which account the bridge runs as, and how its password is kept and typed (see *Amendment 2026-12-22*).
 
 ## Context
 
@@ -71,3 +71,27 @@ What makes a gap-filler possible, read in the source of KeePassXC 2.8.0. The fir
 - The trial used KeePassXC 2.7.10 and a script in place of a browser. Version 2.8.0, a real website and a synchronised file were not tried.
 - Where the file lives and which account the bridge runs as. The bridge must read a file that belongs to the person, while the Agent is a system service.
 - How the person types the database password: it must not go through a program that [ADR-0021](0021-pin-transport.md) would not trust with the PIN.
+
+## Amendment 2026-12-22 (proposed): where the file lives and how it is opened
+
+The decision above left open where the passkey file lives, which account the bridge runs as, and how the person gives Linux Hello the file's password. The bridge cannot be built without them. [Spike 0658](../spikes/0658-where-the-passkey-file-lives.md) tried the first two; the third is reasoned from the way the PIN travels today.
+
+In plain words: the file stays in the person's home directory, the bridge runs as that person but walled off from their other programs, and the password is locked in the TPM chip under the same rules as the person's other keys.
+
+| Option | Pros | Cons |
+| :-- | :-- | :-- |
+| **A. The bridge runs as the person, in a system service with its own AppArmor profile** | KeePassXC and file synchronisers work with the file as with any other; no change to the home directory's rights; the same pattern as the prompt window | A program of the same person can stop the bridge |
+| B. The bridge has an account of its own and gets access to the file in the home directory | A program of the person cannot stop it | Needs extra rights on the home directory; a program that saves the file in another way can lock the bridge out |
+| C. The file lives in a system directory shared by the person and the bridge | No change to the home directory | The person has to look for their passkeys outside their home, where backup and synchronisation do not reach |
+
+**Proposed: option A,** in these parts:
+
+1. **The place.** `~/.local/share/linuxhello/passkeys.kdbx`, created by Linux Hello with access for the person only. The directory is fixed, so that the bridge's profile can name it and nothing else in the home directory.
+2. **The account.** One service per person, `linuxhello-kpxc-bridge@<uid>.service`, started by the Agent when a request needs it. It has no network, leaves no core dump, and refuses to start unless its profile is enforced.
+3. **The password** is sealed under the person's root key: the PIN gives it back, and a fingerprint or face match does so only in the unlock window of [ADR-0029](0029-biometric-unlock-tpm-policy.md). It has at most 128 bytes, the most the TPM seals. A PIN change keeps it. A reset ([ADR-0003](0003-destructive-reset.md)) loses the sealed copy but not the file, so the person types the password again.
+4. **Its way to the bridge.** The TPM provider gives the password to the Agent for one request, and the Agent sends it to the bridge over a socket, never over the message bus. Both wipe it afterwards.
+5. **Typing it.** The person types it, after the PIN, into a program that may take the PIN, and it travels over the Agent's PIN socket ([ADR-0021](0021-pin-transport.md)). The method that announces it gets its name in an amendment to ADR-0021.
+
+**What gets weaker, to be written into the threat model.** An attacker who has taken over the Agent can read the password during an open unlock window. Together with a copy of the file that gives them every portable passkey for good. With a passkey in the TPM the same attacker can only use it while they are there.
+
+Tests the code will name: `the_passkey_database_password_opens_only_with_the_pin_or_in_the_window`, `the_bridge_opens_no_other_file_of_the_person`, `a_program_of_the_same_person_cannot_read_the_bridges_memory`.
