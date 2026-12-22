@@ -14,7 +14,7 @@ date: 2026-11-22
 
 ## Status
 
-Accepted, 2026-11-22, on the maintainer's standing approval of the lead's recommendations (proposed 2026-11-22). Answers [linux-hello#312](https://github.com/LinuxHello/linux-hello/issues/312). New D-Bus methods and signals cannot be taken back once a client uses them (invariant 7 of `linux-hello`'s AGENTS.md), so their shapes are decided here before the code. Built: nothing yet. The implementation issues are [#313](https://github.com/LinuxHello/linux-hello/issues/313) (the PIN's state), [#314](https://github.com/LinuxHello/linux-hello/issues/314) (fingerprints), [#315](https://github.com/LinuxHello/linux-hello/issues/315) (the face) and [#316](https://github.com/LinuxHello/linux-hello/issues/316) (the reset).
+Accepted, 2026-11-22, on the maintainer's standing approval of the lead's recommendations (proposed 2026-11-22). Answers [linux-hello#312](https://github.com/LinuxHello/linux-hello/issues/312). New D-Bus methods and signals cannot be taken back once a client uses them (invariant 7 of `linux-hello`'s AGENTS.md), so their shapes are decided here before the code. Built: nothing yet. The implementation issues are [#313](https://github.com/LinuxHello/linux-hello/issues/313) (the PIN's state), [#314](https://github.com/LinuxHello/linux-hello/issues/314) (fingerprints), [#315](https://github.com/LinuxHello/linux-hello/issues/315) (the face) and [#316](https://github.com/LinuxHello/linux-hello/issues/316) (the reset). Amended 2026-12-22 (accepted, option A of [linux-hello#634](https://github.com/LinuxHello/linux-hello/issues/634)): the call `ListPasskeyWebsites`; see *Amendment 2026-12-22*.
 
 ## Context
 
@@ -130,3 +130,27 @@ Test names: `reset_needs_polkit_or_root`, `reset_deletes_what_adr_0003_says_and_
 - The Agent becomes a client of polkit, and Linux Hello ships a polkit action file for `io.github.LinuxHello.reset`.
 - The face calls wait for the Howdy helper (#272).
 - `linuxhello-ctl` needs the same reset for an administrator, as root, and a person at a text console has no polkit agent, so they cannot reset their own enrolment without an administrator.
+
+## Amendment 2026-12-22 (accepted): the page can name the websites whose passkeys a reset destroys
+
+Decided by the maintainer on [linux-hello#634](https://github.com/LinuxHello/linux-hello/issues/634) (option A). Point 5 left open what the page may learn about the passkeys that a reset deletes. This settles it.
+
+`ListPasskeyWebsites() -> as`: the websites (relying-party ids, such as `example.com`) for which the caller has a passkey in the TPM that the Agent's list, the Credential Index, records. Each name appears once, in alphabetical order. An empty list means that nothing is recorded.
+
+- It has no argument and answers only for the caller's own user, as every call here does. Root gets root's own answer.
+- It asks for no PIN: after a loss, such as a cleared TPM, the PIN no longer works, and that is when the person needs the list.
+- A list the Agent cannot trust is the error `Damaged`, never an empty answer.
+- It returns names only: no account name, date or credential ID.
+- The page must also say that some passkeys may not be listed. A website that does not ask for its passkey to be remembered leaves no record on the computer.
+
+| Option | Pros | Cons |
+| :-- | :-- | :-- |
+| **A. Website names only** (chosen) | The person knows where to register again | Any program of the same user can read which websites have a passkey here |
+| B. Website, account name and date | Tells two accounts at one website apart | The same programs also learn the account names |
+| C. No call, a general warning | Nothing new is readable | The person must remember the websites |
+
+Test names: `the_passkey_websites_are_only_the_callers_own`, `a_passkey_list_that_cannot_be_trusted_is_damaged_never_empty`, `each_passkey_website_is_named_once_without_the_account`.
+
+**Easier:** the reset dialog can say what is lost, and a second call can add details later without changing this one.
+
+**Harder:** one more member that cannot be taken back, and the Agent now tells a program of the same user something it kept to itself.

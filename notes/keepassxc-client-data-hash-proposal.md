@@ -17,7 +17,7 @@ Linux Hello wants to offer passkeys kept in the password manager KeePassXC throu
 
 ## Where this stands
 
-- **Proposed, not decided:** asking KeePassXC is option A of the decision [linux-hello#598](https://github.com/LinuxHello/linux-hello/issues/598). It is a two-way door, so the Lead drafted this request at once; the maintainer decides whether to send it.
+- **On hold:** asking KeePassXC was option A of the decision [linux-hello#598](https://github.com/LinuxHello/linux-hello/issues/598). On 2026-12-22 the maintainer chose option B instead, Linux Hello signing with the key read from KeePassXC. [The follow-up of spike 0580](../spikes/0580-keepassxc-behind-the-virtual-key.md#follow-up-2026-12-22-can-linux-hello-read-the-private-key-out-of-keepassxc) found that no interface gives that key out, so the decision is open on that issue again. Do not send the request before it is settled.
 - **Built and tested:** the Agent refuses every website that the routing policy sends to KeePassXC, without a prompt (property P-63 in linux-hello's `docs/security/properties.md`).
 - **Draft:** the request below. It has not been sent.
 - **Open:** KeePassXC's answer. Also open, and not part of this request: where the KeePassXC provider runs, since KeePassXC's socket is in the user's session and the Agent is a system service.
