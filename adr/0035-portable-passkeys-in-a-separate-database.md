@@ -63,12 +63,12 @@ What makes a gap-filler possible, read in the source of KeePassXC 2.8.0. The fir
 
 - **The promise is weaker.** For portable passkeys, someone who takes over the bridge while it signs can copy the key. For TPM passkeys nothing changes.
 - Linux Hello writes a file that holds irreplaceable keys, with a library whose writing is experimental.
-- **KeePassXC can lose a passkey of its own.** If the file changes while its "register a passkey" dialog is open, it reports success but does not store the passkey (6 of 6 tries in spike 0598). Decision 7 makes that rare, not impossible, and the documentation must say so.
+- **KeePassXC can lose a passkey of its own.** If the file changes while its "register a passkey" dialog is open, it reports success but does not store the passkey (6 of 6 tries in spike 0598, and 3 of 3 on KeePassXC 2.8.0; reported as [keepassxc#14319](https://github.com/keepassxreboot/keepassxc/issues/14319)). Decision 7 makes that rare, not impossible, and the documentation must say so.
 - A new dependency with its own cryptography must pass `cargo-deny`, and its writing needs fuzzing and tests against a real KeePassXC.
 
 ## Not decided or not checked
 
-- The trial used KeePassXC 2.7.10 and a script in place of a browser. Version 2.8.0, a real website and a synchronised file were not tried.
+- The trial used KeePassXC 2.7.10 and a script in place of a browser. On version 2.8.0 only the lost passkey was tried. A real website and a synchronised file were not tried.
 - Where the file lives and which account the bridge runs as. The bridge must read a file that belongs to the person, while the Agent is a system service.
 - How the person types the database password: it must not go through a program that [ADR-0021](0021-pin-transport.md) would not trust with the PIN.
 
