@@ -14,7 +14,7 @@ date: 2026-12-22
 
 ## Status
 
-Accepted, 2026-12-22: option H, decided by the maintainer on [linux-hello#598](https://github.com/LinuxHello/linux-hello/issues/598). It changes a published security promise (invariant 2 of linux-hello's `AGENTS.md`). [Spike 0598](../spikes/0598-separate-passkey-database.md) tried it with a real KeePassXC; decision 7 comes from it. The provider is not built. KeePassXC turned down the request of decision 6 on the same day (see *KeePassXC's answers*); the decision stands. Amendment proposed 2026-12-22: where the file lives, which account the bridge runs as, and how its password is kept and typed (see *Amendment 2026-12-22*).
+Accepted, 2026-12-22: option H, decided by the maintainer on [linux-hello#598](https://github.com/LinuxHello/linux-hello/issues/598). It changes a published security promise (invariant 2 of linux-hello's `AGENTS.md`). [Spike 0598](../spikes/0598-separate-passkey-database.md) tried it with a real KeePassXC; decision 7 comes from it. The provider is not built. KeePassXC turned down the request of decision 6 on the same day (see *KeePassXC's answers*); the decision stands. Amended 2026-12-22 (accepted, option A of [linux-hello#661](https://github.com/LinuxHello/linux-hello/issues/661)): where the file lives, which account the bridge runs as, and how its password is kept and typed; see *Amendment 2026-12-22*.
 
 ## Context
 
@@ -79,22 +79,23 @@ So the separate database is not a stopgap with an end in sight. Decision 6's swi
 ## Not decided or not checked
 
 - The trial used KeePassXC 2.7.10 and a script in place of a browser. On version 2.8.0 only the lost passkey was tried. A real website and a synchronised file were not tried.
-- Where the file lives and which account the bridge runs as. The bridge must read a file that belongs to the person, while the Agent is a system service.
-- How the person types the database password: it must not go through a program that [ADR-0021](0021-pin-transport.md) would not trust with the PIN.
+- Where the file lives, which account the bridge runs as and how the person types the database password were open here. The amendment below decides them.
 
-## Amendment 2026-12-22 (proposed): where the file lives and how it is opened
+## Amendment 2026-12-22 (accepted): where the file lives and how it is opened
 
-The decision above left open where the passkey file lives, which account the bridge runs as, and how the person gives Linux Hello the file's password. The bridge cannot be built without them. [Spike 0658](../spikes/0658-where-the-passkey-file-lives.md) tried the first two; the third is reasoned from the way the PIN travels today.
+Decided by the maintainer on [linux-hello#661](https://github.com/LinuxHello/linux-hello/issues/661) (option A). None of it is built yet.
+
+The decision above had left open where the passkey file lives, which account the bridge runs as, and how the person gives Linux Hello the file's password. The bridge cannot be built without them. [Spike 0658](../spikes/0658-where-the-passkey-file-lives.md) tried the first two; the third is reasoned from the way the PIN travels today.
 
 In plain words: the file stays in the person's home directory, the bridge runs as that person but walled off from their other programs, and the password is locked in the TPM chip under the same rules as the person's other keys.
 
 | Option | Pros | Cons |
 | :-- | :-- | :-- |
-| **A. The bridge runs as the person, in a system service with its own AppArmor profile** | KeePassXC and file synchronisers work with the file as with any other; no change to the home directory's rights; the same pattern as the prompt window | A program of the same person can stop the bridge |
+| **A. The bridge runs as the person, in a system service with its own AppArmor profile** (chosen) | KeePassXC and file synchronisers work with the file as with any other; no change to the home directory's rights; the same pattern as the prompt window | A program of the same person can stop the bridge |
 | B. The bridge has an account of its own and gets access to the file in the home directory | A program of the person cannot stop it | Needs extra rights on the home directory; a program that saves the file in another way can lock the bridge out |
 | C. The file lives in a system directory shared by the person and the bridge | No change to the home directory | The person has to look for their passkeys outside their home, where backup and synchronisation do not reach |
 
-**Proposed: option A,** in these parts:
+**Option A,** in these parts:
 
 1. **The place.** `~/.local/share/linuxhello/passkeys.kdbx`, created by Linux Hello with access for the person only. The directory is fixed, so that the bridge's profile can name it and nothing else in the home directory.
 2. **The account.** One service per person, `linuxhello-kpxc-bridge@<uid>.service`, started by the Agent when a request needs it. It has no network, leaves no core dump, and refuses to start unless its profile is enforced.

@@ -14,7 +14,7 @@ date: 2026-12-11
 
 ## Status
 
-Accepted, 2026-12-22: option A, decided by the maintainer on [linux-hello#593](https://github.com/LinuxHello/linux-hello/issues/593). Proposed 2026-12-11 for [linux-hello#175](https://github.com/LinuxHello/linux-hello/issues/175). Names of programs, profiles and units are one-way doors (invariant 7 of linux-hello's `AGENTS.md`), so accepting this is the maintainer's decision. Amended 2026-12-22 (accepted, option A of [linux-hello#613](https://github.com/LinuxHello/linux-hello/issues/613)): systemd names the caller's unit, and a click counts only from a process the bus can pin; see *Amendment 2026-12-22*.
+Accepted, 2026-12-22: option A, decided by the maintainer on [linux-hello#593](https://github.com/LinuxHello/linux-hello/issues/593). Proposed 2026-12-11 for [linux-hello#175](https://github.com/LinuxHello/linux-hello/issues/175). Names of programs, profiles and units are one-way doors (invariant 7 of linux-hello's `AGENTS.md`), so accepting this is the maintainer's decision. Amended 2026-12-22 (accepted, option A of [linux-hello#613](https://github.com/LinuxHello/linux-hello/issues/613)): systemd names the caller's unit, and a click counts only from a process the bus can pin; see *Amendment 2026-12-22*. Amended again 2026-12-22 (accepted, option A of [linux-hello#666](https://github.com/LinuxHello/linux-hello/issues/666)): on Ubuntu 24.04, polkit recognises the Agent by its account alone; see *Second amendment 2026-12-22*.
 
 ## Context
 
@@ -76,7 +76,7 @@ For the names, `linuxhello-presence` and `linuxhello-confirm` were considered. `
 
 **Harder:**
 
-- One more polkit rule to install and review, and it needs polkit 125 or later for `subject.system_unit`; with an older polkit the Agent cannot start the window, and passkeys that need a prompt are refused.
+- One more polkit rule to install and review, and it needs polkit 125 or later for `subject.system_unit`; with an older polkit the Agent cannot start the window, and passkeys that need a prompt are refused. The second amendment below changes this for Ubuntu 24.04.
 - One more profile and one more template unit, each with a test.
 - The Agent must read a caller's control group, through the pid the bus reports. A pid can be reused between the bus call and the read; the brief must close that gap, for example with the process file descriptor (`ProcessFD`) the bus reports where the bus daemon offers it.
 
@@ -107,3 +107,26 @@ The spike found two things. The Agent's sandbox hides other users' processes, so
 **Easier:** the Agent's sandbox stays as it is, and one rule covers both releases.
 
 **Harder:** the Agent's AppArmor profile needs two more calls to systemd, and the window must say why a click is not offered on a release without `ProcessFD`.
+
+## Second amendment 2026-12-22 (accepted): on Ubuntu 24.04, polkit recognises the Agent by its account alone
+
+Decided by the maintainer on [linux-hello#666](https://github.com/LinuxHello/linux-hello/issues/666) (option A). It changes point 2 of the decision for one release of Ubuntu.
+
+[polkit](../arc42/12-glossary.md#polkit) is the Linux service that decides whether a program may do a privileged action. The Agent needs its permission for two things: to start and stop the passkey window, and to use the fingerprint reader for another account through fprintd, the service that reads fingerprint sensors. Linux Hello's rules give it only to a process that runs under the Agent's account `linuxhello` *and* in the Agent's own system service.
+
+On Ubuntu 24.04 polkit (version 124) does not tell a rule which service a process is in: the field is always empty. So the rules answer nobody there. This was measured in a virtual machine ([linux-hello#664](https://github.com/LinuxHello/linux-hello/issues/664)): the window is refused, and with it every passkey.
+
+1. **On Ubuntu 24.04 the two rules ask for the account alone.** They allow the same actions as the strict rules and nothing more: start and stop of `linuxhello-prompt@<uid>.service` for a person's account, and the three fprintd actions of `50-linuxhello-agent.rules`.
+2. **Every other release keeps the strict rules.** The rules for 24.04 are files of their own with the same installed names, so a machine has one set or the other, never both.
+3. **The rules for 24.04 become strict by themselves on a newer polkit,** one that reports the service. The service must then be the Agent's. So a rule left behind after an upgrade to a newer Ubuntu allows no other service. Tried in a virtual machine with polkit 127 on Ubuntu 26.04: a process of the account outside the Agent's service was refused.
+4. **Nothing but the Agent runs under the account `linuxhello`.** On 24.04 this is now part of the protection. A new helper gets an account of its own.
+
+| Option | Pros | Cons |
+| :-- | :-- | :-- |
+| **A. The account alone, on 24.04 only** (chosen) | Passkeys and fingerprints work on both releases | On 24.04, any program that gets into the Agent's account has these two rights too |
+| B. Leave 24.04 without them | One strict rule everywhere | No passkeys and no fingerprints on 24.04 |
+| C. A small root helper opens the window on 24.04 | The service is still checked | One more program with full rights to write and review |
+
+**Easier:** both supported releases can show the passkey window and use the fingerprint reader.
+
+**Harder:** two sets of rules to keep equal in what they allow, with a test that compares them. On 24.04 a program that has taken over the Agent's account, but runs outside its service, can open the window and use the reader. It cannot sign with that: the window decides nothing, and the keys stay behind the TPM.
