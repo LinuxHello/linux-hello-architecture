@@ -144,7 +144,7 @@ workspace "Linux Hello" "Biometric- and PIN-gated passkeys and secrets for the L
         faceEnrol -> howdy "Enrol, test, delete through the Agent's face calls, which the face helper serves with howdy add and compare.py; no preview or detection results (ADR-0015; ADR-0023, amendment 2026-12-02)" "subprocess"
         howdy -> camera "Reads the IR stream while it captures" "V4L2"
         pinSettings -> dbusApi "Change PIN, lockout status" "D-Bus"
-        promptUi -> dbusApi "Reads routing decision, authenticates" "D-Bus"
+        promptUi -> dbusApi "Asks which passkey request to show and tells that the person refused; the Agent answers only the window it started (ADR-0034)" "D-Bus: GetPasskeyRequest, RefusePasskeyRequest"
 
         # PAM module
         linuxPam -> pamEntry "Loads module" "PAM stack"
@@ -181,7 +181,7 @@ workspace "Linux Hello" "Biometric- and PIN-gated passkeys and secrets for the L
 
         # Providers
         ctapTranslator -> dbusApi "One typed call per CTAP2 command, for the key's owner; the Agent decides and answers with typed values (ADR-0033)" "D-Bus: CtapGetInfo, CtapMakeCredential, CtapGetAssertion, CtapCancel; callable only by the helper's account"
-        dbusApi -> promptUi "Starts the presence, verification and choice prompt, one per request (ADR-0020, ADR-0033)" "D-Bus"
+        dbusApi -> promptUi "Starts and stops the presence, verification and choice prompt through systemd, one per request (ADR-0020, ADR-0034)" "D-Bus to systemd: StartUnit, StopUnit"
         dbusApi -> tpmProviderApi "Credential operations for a request it allowed (ADR-0033)" "D-Bus"
         tpmProviderApi -> dbusApi "Checks unlock and policy" "D-Bus"
         tpmProviderApi -> credStore "Looks up the wrapped key of a credential"
