@@ -7,14 +7,14 @@ owner: "@atterdag"
 concepts: [keepassxc, keepassxc-provider, portable-passkeys, kdbx, tpm, key-custody, upstream]
 tags: [adr, security, keepassxc, passkeys]
 sources: ["0005-provider-path.md", "0018-user-policy-layer.md", "0029-biometric-unlock-tpm-policy.md", "0033-ctap2-requests-reach-the-agent.md", "../spikes/0580-keepassxc-behind-the-virtual-key.md", "../spikes/0598-separate-passkey-database.md", "../spikes/0658-where-the-passkey-file-lives.md", "../notes/keepassxc-client-data-hash-proposal.md", "../arc42/02-constraints.md", "https://github.com/LinuxHello/linux-hello/issues/580", "https://github.com/LinuxHello/linux-hello/issues/598", "https://github.com/keepassxreboot/keepassxc/tree/2.8.0/src", "https://crates.io/crates/keepass/0.18.9"]
-date: 2026-12-22
+date: 2026-12-23
 ---
 
 # ADR-0035: Portable passkeys live in a separate KeePassXC database that Linux Hello can open
 
 ## Status
 
-Accepted, 2026-12-22: option H, decided by the maintainer on [linux-hello#598](https://github.com/LinuxHello/linux-hello/issues/598). It changes a published security promise (invariant 2 of linux-hello's `AGENTS.md`). [Spike 0598](../spikes/0598-separate-passkey-database.md) tried it with a real KeePassXC; decision 7 comes from it. The provider is not built. KeePassXC turned down the request of decision 6 on the same day (see *KeePassXC's answers*); the decision stands. Amended 2026-12-22 (accepted, option A of [linux-hello#661](https://github.com/LinuxHello/linux-hello/issues/661)): where the file lives, which account the bridge runs as, and how its password is kept and typed; see *Amendment 2026-12-22*.
+Accepted, 2026-12-22: option H, decided by the maintainer on [linux-hello#598](https://github.com/LinuxHello/linux-hello/issues/598). It changes a published security promise (invariant 2 of linux-hello's `AGENTS.md`). [Spike 0598](../spikes/0598-separate-passkey-database.md) tried it with a real KeePassXC; decision 7 comes from it. The provider is not built. KeePassXC turned down the request of decision 6 on the same day (see *KeePassXC's answers*); the decision stands. Amended 2026-12-22 (accepted, option A of [linux-hello#661](https://github.com/LinuxHello/linux-hello/issues/661)): where the file lives, which account the bridge runs as, and how its password is kept and typed; see *Amendment 2026-12-22*. Amended 2026-12-23 (accepted, option A of [linux-hello#678](https://github.com/LinuxHello/linux-hello/issues/678)): the Agent keeps a list of the portable passkeys; see *Amendment 2026-12-23*.
 
 ## Context
 
@@ -106,3 +106,32 @@ In plain words: the file stays in the person's home directory, the bridge runs a
 **What gets weaker, to be written into the threat model.** An attacker who has taken over the Agent can read the password during an open unlock window. Together with a copy of the file that gives them every portable passkey for good. With a passkey in the TPM the same attacker can only use it while they are there.
 
 Tests the code will name: `the_passkey_database_password_opens_only_with_the_pin_or_in_the_window`, `the_bridge_opens_no_other_file_of_the_person`, `a_program_of_the_same_person_cannot_read_the_bridges_memory`.
+
+## Amendment 2026-12-23 (accepted): the Agent keeps a list of the portable passkeys
+
+Decided by the maintainer on [linux-hello#678](https://github.com/LinuxHello/linux-hello/issues/678) (option A). Not built yet.
+
+Before a browser asks the person anything, it asks the security key which passkeys it has. The person sees nothing of that question, so nobody has proved who they are at that moment. Portable passkeys are in an encrypted file that only the PIN, or a fingerprint in the unlock window, opens. Without an answer the browser moves on and never offers the passkey.
+
+So the [Agent](../arc42/12-glossary.md#agent) keeps a list of what is in the file. It renews the list whenever the file is open anyway, because the person has just proved who they are.
+
+| Option | Pros | Cons |
+| :-- | :-- | :-- |
+| **A. A list, renewed at PIN entry and at each use** (chosen) | The file never opens unless the person just proved who they are | A passkey made on another computer works here only after the next PIN entry |
+| B. Open the file in the unlock window without asking | Always up to date | Any website visit can open the file while nobody is at the computer |
+| C. Always ask first, then look | No list and no silent opening | Prompts for websites without a passkey, and Firefox skips portable passkeys |
+
+**Option A,** in these parts:
+
+1. **What the list holds.** For each portable passkey the SHA-256 hash of the website's name and the passkey's credential ID, the number by which the website knows it. No key, no account name, no website name.
+2. **Where.** One file per person in the Agent's own state directory, next to the [Credential Index](../arc42/12-glossary.md#credential-index), readable by the Agent only.
+3. **When it is renewed.** At each PIN entry that opens the person's keys, and at each creation or use of a portable passkey. Each renewal replaces the whole list.
+4. **What it decides.** Whether a website is told that a passkey exists, and whether the window opens. It never decides that a signature is made: after the gesture the bridge looks in the file itself, and a passkey that is no longer there gives "no credentials".
+5. **When it is damaged or missing,** no portable passkey is offered until the next PIN entry. It never falls back to opening the file.
+6. **A reset deletes it,** together with the sealed password. Both come back when the person sets up the file again.
+
+**What this tells others.** The hash of a website's name can be guessed by trying known names. Someone who can read the Agent's state directory, which takes root's rights, can therefore learn which websites a person has portable passkeys for. The Credential Index already tells the same for passkeys in the TPM.
+
+**Still open.** With several portable passkeys for one website the person has to pick the account before the gesture ([ADR-0020](0020-presence-and-verification.md), amendment of 2026-12-23), but this list has no account names. This is settled before portable passkeys are used for sign-in; until then a website that fits several is refused.
+
+Tests the code will name: `the_passkey_file_is_never_opened_for_a_silent_probe`, `the_list_of_portable_passkeys_is_renewed_at_a_pin_entry_and_at_each_use`, `a_damaged_list_offers_no_portable_passkey`, `the_list_holds_no_key_and_no_name`.

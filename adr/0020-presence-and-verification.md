@@ -7,14 +7,14 @@ owner: "@atterdag"
 concepts: [webauthn, ctap, user-presence, user-verification, prompt-ui, apparmor, threat-model]
 tags: [adr, security, browser]
 sources: ["0017-browser-path.md", "../spikes/0094-virtual-ctap-end-to-end.md", "../spikes/0120-resident-keys-presence-and-uv.md", "https://github.com/LinuxHello/linux-hello/issues/139"]
-date: 2026-11-15
+date: 2026-12-23
 ---
 
 # ADR-0020: Presence and verification that a process of the same user cannot forge
 
 ## Status
 
-Accepted, 2026-11-15, on the maintainer's decision the same day (proposed 2026-11-15). Amends [ADR-0017](0017-browser-path.md), decision item 1 and the "silent use" consequence. Answers [issue 139](https://github.com/LinuxHello/linux-hello/issues/139), on the evidence of [spike 0120](../spikes/0120-resident-keys-presence-and-uv.md). The maintainer decided on 2026-11-15 that this issue closes on a decision first, and that the verification window is a hard cap of 60 seconds. The maintainer accepted the four recommendations at the end on 2026-11-15; they are part of the Decision below.
+Accepted, 2026-11-15, on the maintainer's decision the same day (proposed 2026-11-15). Amends [ADR-0017](0017-browser-path.md), decision item 1 and the "silent use" consequence. Answers [issue 139](https://github.com/LinuxHello/linux-hello/issues/139), on the evidence of [spike 0120](../spikes/0120-resident-keys-presence-and-uv.md). The maintainer decided on 2026-11-15 that this issue closes on a decision first, and that the verification window is a hard cap of 60 seconds. The maintainer accepted the four recommendations at the end on 2026-11-15; they are part of the Decision below. Amendment accepted 2026-12-23, on the maintainer's decision the same day (option A of [linux-hello#680](https://github.com/LinuxHello/linux-hello/issues/680)): how the person chooses between several passkeys (see *Amendment 2026-12-23*).
 
 ## Context
 
@@ -51,3 +51,33 @@ Spike 0120 tested the mechanism on a software TPM, with a Tk stub for the prompt
 - Not tested: a hardware TPM, fprintd and a real sensor, the QML prompt, Flatpak browsers, Firefox as a `.deb`, a real relying party, other distributions.
 
 **Follow-up:** the four code issues [#173](https://github.com/LinuxHello/linux-hello/issues/173) (sensor gesture), [#174](https://github.com/LinuxHello/linux-hello/issues/174) (UV window), [#175](https://github.com/LinuxHello/linux-hello/issues/175) (confined prompt) and [#176](https://github.com/LinuxHello/linux-hello/issues/176) (one prompt per ceremony), unblocked when this ADR is accepted; the threat-model rows (actor M2, T5 "silent use") in the linux-hello repository change in the pull request that bumps the pin.
+
+## Amendment 2026-12-23 (accepted): the person picks the account with `GetPasskeyAccounts` and `ChoosePasskeyAccount`
+
+Decided by the maintainer on [linux-hello#680](https://github.com/LinuxHello/linux-hello/issues/680) (option A). It says how point 4 of the decision, "with several credentials the Prompt UI asks which one", works.
+
+A person can have two passkeys for one website, for example a private and a work account. When the website asks for a passkey without naming one, only the person knows which is meant. The [Prompt UI](../arc42/12-glossary.md#prompt-ui), the small window that asks them to confirm, had no way to learn the accounts or to report the choice, so the [Agent](../arc42/12-glossary.md#agent), the Linux Hello system service, signed with the newest passkey and did not say so.
+
+| Option | Pros | Cons |
+| :-- | :-- | :-- |
+| **A. Two calls: `GetPasskeyAccounts` and `ChoosePasskeyAccount`** (chosen) | The person sees and picks the account | Two names that can never be taken back; the window learns account names |
+| B. The browser asks: Linux Hello returns every passkey that fits | No new bus name | One gesture makes several signatures, which point 4 forbids |
+| C. The newest passkey signs | Nothing to build | The older account cannot be used on sites that do not name a passkey |
+
+**Option A,** in these parts:
+
+1. **`GetPasskeyAccounts(t request) -> a(usst)`** on `io.github.LinuxHello.Agent1`. For each account: its number within this request, the account name, the display name (both as the website gave them when the passkey was made; either may be empty), and when the passkey was made, in seconds since the Unix epoch. The newest comes first. The list is empty when there is nothing to choose.
+2. **`ChoosePasskeyAccount(t request, u account)`** reports the choice by that number. It can be made once for a request. A person who picked the wrong account refuses the request and starts again on the website.
+3. **Nothing counts before the choice.** Until then the fingerprint reader stays off, `GetPasskeyMethods` names no method, no PIN can be announced, and the Agent drops any gesture. So a finger that happens to lie on the reader never signs for an account nobody picked.
+4. **One signature,** by the chosen passkey only. If it cannot sign, the request fails; the Agent does not try another account.
+5. **When it asks.** Only when a website names no passkey and more than one fits. A website that names the passkeys it accepts has already chosen the account.
+6. **Who may call.** Only the window the Agent started for that request, as for its other calls ([ADR-0034](0034-prompt-ui-program.md), point 3). The choice is no proof of presence: a forged one could at most make the person confirm for another of their own accounts on the same website.
+7. **What the window shows.** The names are text a website once sent. The window shows them as plain text, without control characters and without characters that change the writing direction, so that a name cannot pass for a part of the window.
+
+*Example.* Alice opens `mail.example` and presses "Sign in with a passkey". The window lists `alice@home` and `alice@work`. She picks `alice@work`, the window asks for a touch, and the Agent signs with that passkey.
+
+**Easier:** every resident passkey can be used, and the person knows which account they sign in to.
+
+**Harder:** the window now learns account names, so a program that takes over the window learns them too. One more step for people with several accounts.
+
+Tests the code will name: `with_several_passkeys_nothing_is_signed_before_one_is_chosen`, `the_chosen_passkey_is_the_one_that_signs`, `only_the_agents_own_window_learns_the_account_names`.

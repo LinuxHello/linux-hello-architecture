@@ -54,7 +54,7 @@ When two of the administrator's files disagree, the stricter value wins.
 | Methods | `face_requires_ir` | Only a face seen by an infrared camera counts, which a photograph cannot fool as easily. The face helper asks Howdy's camera for its picture formats and does not start Howdy when none is greyscale ([ADR-0023](../adr/0023-pam-module-and-login-failure.md), amendment of 2026-12-04) | Enhanced anti-spoofing |
 | Methods | `require_hardware_tpm` | Refuse a TPM emulated in software | Use a hardware security device |
 | Context | `methods`, `factors`, `reverify_after` | Per situation: which methods are allowed, how many must succeed, and after how long the user must prove who they are again | None; Linux Hello's own addition |
-| Website | `provider`, `prompt`, `factors`, `require_second_credential` | Per website or group of websites: the key store (`tpm`, `keepassxc` or `any`), the prompt level, how many methods must succeed, and whether a second passkey must exist so a lost one can be replaced | None; Linux Hello's own addition |
+| Website | `provider`, `prompt`, `factors`, `require_second_credential` | Per website or group of websites: the key store (`tpm`, `keepassxc` or `any`), the prompt level, how many methods must succeed, and whether to remind the person, when a passkey is made, to make a second one elsewhere so that a lost one can be replaced. The reminder is decided but not built; Linux Hello cannot check whether a second passkey exists ([ADR-0018](../adr/0018-user-policy-layer.md), amendment of 2026-12-23) | None; Linux Hello's own addition |
 
 ## An example
 

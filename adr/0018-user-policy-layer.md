@@ -7,14 +7,14 @@ owner: "@atterdag"
 concepts: [policy, user-layer, agent, state, dbus]
 tags: [adr, policy]
 sources: ["0014-agent-bus.md", "../arc42/07-deployment-view.md", "../arc42/08-crosscutting-concepts.md", "https://github.com/LinuxHello/linux-hello/blob/main/docs/architecture/policy-semantics.md", "https://github.com/LinuxHello/linux-hello/blob/main/docs/security/threat-model.md"]
-date: 2026-11-08
+date: 2026-12-23
 ---
 
 # ADR-0018: Where the user layer of the routing policy lives
 
 ## Status
 
-Accepted, 2026-11-08, on the maintainer's decision the same day: option C (proposed 2026-11-08). Amendment proposed 2026-11-10: what a write refuses, and what a faulty user layer leaves in force (see *Amendment 2026-11-10*); it changes points 3 and 4 and is not accepted yet. Amendment accepted 2026-12-06 on the maintainer's decision the same day: a change to the user layer needs the user's PIN (see *Amendment 2026-12-06*); it changes point 2.
+Accepted, 2026-11-08, on the maintainer's decision the same day: option C (proposed 2026-11-08). Amendment proposed 2026-11-10: what a write refuses, and what a faulty user layer leaves in force (see *Amendment 2026-11-10*); it changes points 3 and 4 and is not accepted yet. Amendment accepted 2026-12-06 on the maintainer's decision the same day: a change to the user layer needs the user's PIN (see *Amendment 2026-12-06*); it changes point 2. Amendment accepted 2026-12-23 on the maintainer's decision the same day (option A of [linux-hello#684](https://github.com/LinuxHello/linux-hello/issues/684)): what `require_second_credential` means (see *Amendment 2026-12-23*).
 
 ## Context
 
@@ -114,6 +114,25 @@ Alternatives considered:
 **Harder (amendment):** the arguments of `SetUserPolicy` change, and the one-argument form is refused. Linux Hello has no release yet, so no installed client depends on it, but the settings page and the Agent's tests change with it. A user without a PIN cannot store a layer. A test that only needs a stored layer writes it through the store directly instead of over the bus. `linuxhello-ctl policy edit` (point 5), when it is built, must ask for the PIN the same way.
 
 Follow-ups, once accepted: in `linux-hello`, the Agent's side in [linux-hello#131](https://github.com/LinuxHello/linux-hello/issues/131) and the settings page's side in a separate issue, with the security property and the tests they name.
+
+### Amendment 2026-12-23: `require_second_credential` is a reminder
+
+Accepted, 2026-12-23 (option A of [linux-hello#684](https://github.com/LinuxHello/linux-hello/issues/684)). The rules an administrator can set for a website include `require_second_credential = true`. The idea is that a lost passkey must not lock anyone out of an important account: the person should have a second one, for example on a USB security key or a phone. Linux Hello accepted this setting and did nothing with it.
+
+It cannot enforce the setting either. A website does not tell an authenticator which other passkeys an account has, so Linux Hello never knows whether a second one exists.
+
+| Option | Pros | Cons |
+| :-- | :-- | :-- |
+| **A. Remind the person** (chosen) | People are told at the right moment; nothing stops working | It enforces nothing, although the name says "require" |
+| B. Refuse passkeys in the TPM for such a website | Only passkeys that can be copied are made | Those websites get no passkey until portable ones work |
+| C. Remove the setting | No promise that is not kept | Policy files that use it are refused, and then only the PIN works |
+
+1. **What it does.** When a passkey is made for a website that this setting covers, Linux Hello asks the person to make a second one elsewhere, and says why. The passkey is made as usual.
+2. **What it does not do.** It checks nothing and refuses nothing. The documentation of the setting says so in its first sentence, because the name promises more.
+3. **The name stays,** so that policy files keep working. When several rules match, `true` still wins.
+4. **Where the person reads it.** In the window that asks them to confirm. The window learns from the Agent what to show, and it has no call that could tell it this. The name of that call is a decision of its own; until it is made, the setting still has no effect.
+
+Test the code will name: `a_new_passkey_for_a_website_that_needs_a_second_one_shows_the_reminder`.
 
 ## Consequences
 
