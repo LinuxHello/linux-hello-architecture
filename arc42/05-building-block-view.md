@@ -64,7 +64,7 @@ The table lists the containers so that you can look one up. The subsections afte
 
 **What it is.** A background service that runs for the whole computer, not for one user: a *systemd system service* that starts when the computer starts, runs as its own user `linuxhello`, and is reached over the D-Bus *system bus*, the message channel that programs of every user and of the system share ([ADR-0014](../adr/0014-agent-bus.md)). Its name on the bus is `io.github.LinuxHello.Agent1` ([ADR-0012](../adr/0012-dbus-names.md)).
 
-**What it does.** It keeps a record of every sign-in attempt (a [prompt](12-glossary.md#prompt)) and tells the login screen which method is running and whether it succeeded. It holds the [routing policy](12-glossary.md#policy-routing-policy), the rules that say which methods and which passkey store are allowed where. It runs fingerprint, face and PIN at the same time when a user signs in, and lets the first success win ([ADR-0023](../adr/0023-pam-module-and-login-failure.md)). It is the only program that checks a PIN against the TPM, and it receives the PIN on a socket of its own, never as a D-Bus message, so that the bus daemon never sees it ([ADR-0021](../adr/0021-pin-transport.md)). It also guides the first setup and the [destructive reset](12-glossary.md#destructive-reset) after a forgotten PIN ([ADR-0003](../adr/0003-destructive-reset.md)).
+**What it does.** It keeps a record of every sign-in attempt (a [prompt](12-glossary.md#prompt)) and tells the login screen which method is running and whether it succeeded. It holds the [routing policy](12-glossary.md#policy-routing-policy), the rules that say which methods and which passkey store are allowed where. It runs fingerprint, face and PIN at the same time when a user signs in, and lets the first success win ([ADR-0023](../adr/0023-pam-module-and-login-failure.md)). It is the only program that may ask the TPM provider to check a PIN, and it receives the PIN on a socket of its own, never as a D-Bus message, so that the bus daemon never sees it ([ADR-0021](../adr/0021-pin-transport.md)). It also guides the first setup and the [destructive reset](12-glossary.md#destructive-reset) after a forgotten PIN ([ADR-0003](../adr/0003-destructive-reset.md)).
 
 **Why a system service and not one per user.** The login screen runs before any user has signed in, so a per-user service would not exist yet when it is needed most ([ADR-0014](../adr/0014-agent-bus.md)).
 
@@ -177,9 +177,9 @@ This level opens each container and shows the pieces inside it. Each subsection 
 
 ### Agent
 
-The diagram shows the pieces of the Agent, the Linux Hello parts that call it, and the outside programs it uses: the TPM, fprintd, Howdy, Linux-PAM, logind and the system journal.
+The diagram shows the pieces of the Agent, the Linux Hello parts that call it, the other Linux Hello services it calls, such as the TPM provider, and the outside programs it uses: fprintd, Howdy, Linux-PAM, logind and the system journal.
 
-![C4 component view of the Linux Hello Agent: the D-Bus API and PIN Socket receive requests; the Method Orchestrator runs the PIN Verifier, Face Client and Fingerprint Client; the policy engine, PIN Manager, Enrolment Orchestrator and Reset Coordinator act on the TPM provider's key service; the Credential Index lists the passkeys websites can find; the Unlock State Manager follows logind and starts and stops the virtual key; the Audit Logger writes to the journal](../diagrams/Agent.svg)
+![C4 component view of the Linux Hello Agent: the D-Bus API and PIN Socket receive requests; the Method Orchestrator runs the PIN Verifier, Face Client and Fingerprint Client; the PIN Verifier and the Enrolment Orchestrator call the TPM provider; the PIN Manager keeps the PIN record, and the Reset Coordinator deletes it; the Credential Index lists the passkeys websites can find; the Unlock State Manager follows logind and starts and stops the virtual key; the Audit Logger writes to the journal](../diagrams/Agent.svg)
 
 Notice that only two pieces receive anything from outside the Agent: the D-Bus API and the PIN Socket. Every request passes one of them, and both check who the caller is before anything else.
 
@@ -196,7 +196,7 @@ Notice that only two pieces receive anything from outside the Agent: the D-Bus A
 | Face Client | Asks the [Face Helper](#face-helper) to check a face and reads its one-byte answer; the helper runs Howdy, the Linux face-recognition program. | Built; tested with the real Howdy and a virtual camera. Not run in this form with a real infrared camera |
 | Unlock State Manager | Keeps whether the user's keys are unlocked, and for how long, proven by the TPM rather than by a flag in memory. It also follows [logind](12-glossary.md#logind), the service that knows which user's session is in front and whether it is locked, and asks the Virtual CTAP Authenticator to create the virtual key only for that user while the session is unlocked ([ADR-0025](../adr/0025-virtual-key-per-user-session.md), accepted). | Built and tested; not run on a hardware TPM |
 | Credential Index | The list of passkeys a website can find without a user name ([discoverable credentials](12-glossary.md#discoverable-credential)): for each, the website, the user account, the provider and the TPM-wrapped key. It holds no private key. Each user has one file, `credentials.toml`, next to the PIN record. It is owned by the Agent with mode 0600. The Agent reads the wrapped key from it and passes it to the TPM provider ([spike 0120](../spikes/0120-resident-keys-presence-and-uv.md); the spike's `index.json` became TOML in linux-hello#588). | Built and tested |
-| PIN Manager | Changes the PIN and applies the PIN rules, such as the minimum length. | Built; an expired PIN is reported and still signs in |
+| PIN Manager | Keeps each user's PIN record, which holds the wrapped root key, applies the PIN rules, such as the minimum length, and counts wrong PINs. The PIN Verifier makes the change itself. | Built; an expired PIN is reported and still signs in |
 | Enrolment Orchestrator | Leads the first setup: choose a PIN, create the root key, then offer face and fingerprint. | Not built as a piece of its own. Setting the first PIN creates the root key, and the settings page offers face and fingerprint |
 | Reset Coordinator | Carries out the destructive reset after a forgotten PIN ([ADR-0003](../adr/0003-destructive-reset.md)). It first asks [polkit](12-glossary.md#polkit), the service that decides who may do a privileged action, which has the person type their account password ([ADR-0027](../adr/0027-settings-page-calls.md), point 5). Then it deletes the user's Credential Index and the PIN record with the wrapped root key, and clears the count of wrong PINs. | Built; tested against a stand-in for polkit, not against the real one |
 
@@ -229,17 +229,16 @@ Notice that the Agent Client uses two channels: the bus for the prompt, the PIN 
 
 ### TPM Provider
 
-The diagram shows the three pieces of the TPM Credential Provider, from the interface the Agent calls down to the TPM.
+The diagram shows the two pieces of the TPM Credential Provider, from the interface the Agent calls on the left to the TPM on the right.
 
-![C4 component view of the TPM Credential Provider: the Provider Interface called by the Agent, which asks the Agent's Credential Index for wrapped keys, the TPM Key Service and the TPM FFI that talks to the TPM](../diagrams/TPMProvider.svg)
+![C4 component view of the TPM Credential Provider: the Agent calls the Provider Interface over a Unix socket, which hands each request to the TPM Key Service, the only part that opens the TPM](../diagrams/TPMProvider.svg)
 
-Notice that the Provider Interface checks with the Agent before it signs anything, so the provider never decides alone.
+Notice that only the Agent calls the provider, and that the provider keeps no keys: each request brings the wrapped keys it needs, and the answer takes them back. The provider therefore never decides alone whether to sign.
 
 | Component | What it does | State |
 | :-- | :-- | :-- |
 | Provider Interface | The calls the Agent makes for a request it allowed: create a passkey, sign in with one. It knows nothing about `uhid`, so another front end could replace the Virtual CTAP Authenticator ([ADR-0005](../adr/0005-provider-path.md), [ADR-0033](../adr/0033-ctap2-requests-reach-the-agent.md)). | Built |
-| TPM Key Service | Creates the root key and the keys for each website, changes the PIN without changing the keys, signs ([spike 0011](../spikes/0011-tpm-root-key-change-auth.md)), and keeps the password of the passkey file ([ADR-0035](../adr/0035-portable-passkeys-in-a-separate-database.md)). | Built |
-| TPM FFI | The bridge to the TPM's C library; the one module of this container allowed to use `unsafe` Rust. | Not a module of its own: the TPM Key Service calls the Rust library `tss-esapi` directly, and the container has no `unsafe` code. The model still draws it |
+| TPM Key Service | Talks to the TPM through the Rust library `tss-esapi`; the provider has no `unsafe` code of its own. Creates the root key and the keys for each website, changes the PIN without changing the keys, signs ([spike 0011](../spikes/0011-tpm-root-key-change-auth.md)), and keeps the password of the passkey file ([ADR-0035](../adr/0035-portable-passkeys-in-a-separate-database.md)). | Built |
 
 ### KeePassXC Bridge
 

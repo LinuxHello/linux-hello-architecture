@@ -381,7 +381,7 @@ The two layers of *policy* files on top of the built-in defaults. The admin laye
 
 ### Agent
 
-The central service of Linux Hello. One Agent runs per machine, as a systemd system service under its own user `linuxhello`, and serves all users over the D-Bus system bus ([ADR-0014](../adr/0014-agent-bus.md)). It knows which methods each user has, runs the sign-in methods, decides the *policy*, talks to the TPM for the PIN, and tells the login screen and the prompt what is happening. Every other part asks the Agent. It is running and tested on Ubuntu 24.04 and 26.04 ([section 7](07-deployment-view.md)), but signs no one in yet.
+The central service of Linux Hello. One Agent runs per machine, as a systemd system service under its own user `linuxhello`, and serves all users over the D-Bus system bus ([ADR-0014](../adr/0014-agent-bus.md)). It knows which methods each user has, runs the sign-in methods, decides the *policy*, asks the *TPM provider* to check the PIN, and tells the login screen and the prompt what is happening. Every other part asks the Agent. It is running and tested on Ubuntu 24.04 and 26.04 ([section 7](07-deployment-view.md)), in virtual machines with a software TPM.
 
 ### Agent Link
 
