@@ -14,7 +14,7 @@ date: 2026-12-23
 
 ## Status
 
-Accepted, 2026-11-08, on the maintainer's decision the same day: option C (proposed 2026-11-08). Amendment proposed 2026-11-10: what a write refuses, and what a faulty user layer leaves in force (see *Amendment 2026-11-10*); it changes points 3 and 4 and is not accepted yet. Amendment accepted 2026-12-06 on the maintainer's decision the same day: a change to the user layer needs the user's PIN (see *Amendment 2026-12-06*); it changes point 2. Amendment accepted 2026-12-23 on the maintainer's decision the same day (option A of [linux-hello#684](https://github.com/LinuxHello/linux-hello/issues/684)): what `require_second_credential` means (see *Amendment 2026-12-23*).
+Accepted, 2026-11-08, on the maintainer's decision the same day: option C (proposed 2026-11-08). Amendment proposed 2026-11-10: what a write refuses, and what a faulty user layer leaves in force (see *Amendment 2026-11-10*); it changes points 3 and 4 and is not accepted yet. Amendment accepted 2026-12-06 on the maintainer's decision the same day: a change to the user layer needs the user's PIN (see *Amendment 2026-12-06*); it changes point 2. Amendment accepted 2026-12-23 on the maintainer's decision the same day (option A of [linux-hello#684](https://github.com/LinuxHello/linux-hello/issues/684)): what `require_second_credential` means; and the same day (option A of [linux-hello#697](https://github.com/LinuxHello/linux-hello/issues/697)): the call `GetPasskeyNotices`, with which the window learns that it must show the reminder (see *Amendment 2026-12-23* for both).
 
 ## Context
 
@@ -130,9 +130,20 @@ It cannot enforce the setting either. A website does not tell an authenticator w
 1. **What it does.** When a passkey is made for a website that this setting covers, Linux Hello asks the person to make a second one elsewhere, and says why. The passkey is made as usual.
 2. **What it does not do.** It checks nothing and refuses nothing. The documentation of the setting says so in its first sentence, because the name promises more.
 3. **The name stays,** so that policy files keep working. When several rules match, `true` still wins.
-4. **Where the person reads it.** In the window that asks them to confirm. The window learns from the Agent what to show, and it has no call that could tell it this. The name of that call is a decision of its own; until it is made, the setting still has no effect.
+4. **Where the person reads it.** In the window that asks them to confirm, while they confirm.
+5. **How the window learns it.** It calls `GetPasskeyNotices(t request) -> as` on `io.github.LinuxHello.Agent1`. The answer is a list of short codes, and the window has one fixed sentence for each. The only code today is `second-passkey`. The list is empty when there is nothing to say. A later notice is a new code and needs no new name; a window that does not know a code leaves it out.
+6. **Who may call.** Only the window the Agent started for that request, as for its other calls ([ADR-0034](0034-prompt-ui-program.md), point 3).
+7. **A reminder never stops a passkey.** If the window cannot get the notices, it shows none and asks as usual.
 
-Test the code will name: `a_new_passkey_for_a_website_that_needs_a_second_one_shows_the_reminder`.
+For point 5 there were three options:
+
+| Option | Pros | Cons |
+| :-- | :-- | :-- |
+| **A. `GetPasskeyNotices`, a list of codes** (chosen) | A later notice needs no new name | The window must know the sentence for each code |
+| B. `NeedsSecondPasskey`, yes or no | The name says exactly what it means | Every later notice needs another name |
+| C. No reminder in the window; only `linuxhello-ctl status` names the rule | No new name | The person never sees it at the moment that counts |
+
+Tests the code will name: `a_new_passkey_for_a_website_that_needs_a_second_one_shows_the_reminder`, `only_the_agents_own_window_learns_the_notices`, `without_the_notices_the_window_asks_as_usual`.
 
 ## Consequences
 
