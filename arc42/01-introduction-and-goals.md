@@ -7,7 +7,7 @@ owner: "@atterdag"
 concepts: [credential-broker, passkeys, arc42]
 tags: [architecture, arc42]
 sources: ["README.md", "12-glossary.md", "../adr/0004-agent-roles.md", "../adr/0005-provider-path.md", "../adr/0020-presence-and-verification.md", "../adr/0023-pam-module-and-login-failure.md", "https://github.com/LinuxHello/linux-hello/blob/main/README.md", "https://github.com/LinuxHello/linux-hello/blob/main/docs/security/threat-model.md", "https://docs.arc42.org/section-1/"]
-date: 2026-11-17
+date: 2026-12-23
 ---
 
 # 1. Introduction and goals
@@ -51,16 +51,16 @@ Every browser already knows how to talk to a USB security key. Linux Hello there
 
 ### What works today
 
-Linux Hello is **pre-alpha: it does not sign anyone in yet.** Using the [status words](12-glossary.md#status-words) of these notes:
+Linux Hello is **pre-alpha**. A [prototype](https://github.com/LinuxHello/linux-hello/blob/main/docs/prototype.md) signs a person in at the login screen, the lock screen and `sudo`. Passkeys work in the project's test machines, but the prototype's installer does not install them yet. All of it has been tried in test machines only, nothing is released, and nobody outside the project has checked its security, so do not protect real accounts with it. The table uses the [status words](12-glossary.md#status-words) of these notes and says what the code held on 23 December 2026:
 
 | State | What |
 | :-- | :-- |
-| Built and tested | The Agent as a system service, with its interface on the [D-Bus](12-glossary.md#d-bus) system bus, its bus policy, its [systemd](12-glossary.md#systemd-systemd-service) unit and its [AppArmor](12-glossary.md#apparmor) profile, checked under an enforcing profile on Ubuntu 24.04 and 26.04 ([section 7](07-deployment-view.md)). The routing policy engine. Each user's policy layer, kept by the Agent ([ADR-0018](../adr/0018-user-policy-layer.md)). |
-| Proven in an experiment, not built | The virtual security key: it created and used TPM-backed passkeys with Chromium and Firefox in a test machine, in an experiment the project calls a [spike](12-glossary.md#spike) ([spike 0094](../spikes/0094-virtual-ctap-end-to-end.md)). |
-| Decided, not built | The TPM provider, the KeePassXC provider, the PAM module, the prompt, the Plasma settings page and the login-screen theme. The [ADRs](12-glossary.md#adr) (architecture decision records) listed in [section 9](09-architecture-decisions.md) record how each is to work. |
-| Open | The questions listed in [section 11](11-risks-and-technical-debt.md), such as how a fingerprint match is tied to the TPM. |
+| Built and tested | **Signing in to the computer:** the Agent runs fingerprint, face and PIN together, the [PAM](12-glossary.md#pam) module asks it at the login screen, the lock screen and `sudo`, and the account password stays available. **The PIN:** set, changed and checked through the [TPM](12-glossary.md#tpm-tpm-20), and reset when it is forgotten. **Passkeys:** the virtual security key, the TPM provider, the window that asks the user to confirm, and portable passkeys in a KeePassXC file. **What the user sees:** Linux Hello's own login screen and its page in System Settings. **The rules around it:** the policy, and an [AppArmor](12-glossary.md#apparmor) profile for each service and for the passkey window. |
+| Built, but not tried under real conditions | Passkeys with a browser: the test machines used a program that speaks to the virtual key as a browser does. Everything that uses the TPM, on a hardware TPM: all runs used a software one. The face, in its present form, with a real infrared camera. |
+| Decided, not built | Linux Hello's prompt inside KDE's lock screen, which needs a change in KDE; until then the lock screen shows the PAM module's text. A setup wizard for the first run. The rules for [Tetragon](12-glossary.md#tetragon), a monitor that watches the kernel, and the alert rules. |
+| Open | The questions listed in [section 11](11-risks-and-technical-debt.md). |
 
-The code is in the [linux-hello repository](https://github.com/LinuxHello/linux-hello); its README keeps the same list up to date.
+The code is in the [linux-hello repository](https://github.com/LinuxHello/linux-hello); its README has a list of its own.
 
 ## 1.2 Requirements overview
 
