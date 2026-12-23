@@ -116,7 +116,7 @@ The table lists the containers so that you can look one up. The subsections afte
 
 **How the Agent reaches it.** Over a local socket that belongs to systemd, the program that starts and supervises Linux services. systemd starts the bridge for one connection, the bridge answers one request, and it ends. The bridge runs as the person whose file it opens, so if it made the socket itself, another program of that person could put a socket of its own in the same place and be sent the password of the passkey file.
 
-**State: partly built.** The program that makes and reads the file, signs and answers a request is built and tested, with its systemd units and its AppArmor profile, the rules that limit which files it may touch. Without that profile the program refuses to start. The Agent uses it to set up the file: the person types the PIN and then a password for the file, the bridge makes the file or opens the one that is there, and the TPM keeps the password ([linux-hello#675](https://github.com/LinuxHello/linux-hello/issues/675)). The Agent does not yet use it to sign in to a website ([linux-hello#580](https://github.com/LinuxHello/linux-hello/issues/580)).
+**State: partly built.** The program that makes and reads the file, signs and answers a request is built and tested, with its systemd units and its AppArmor profile, the rules that limit which files it may touch. Without that profile the program refuses to start. The Agent uses it to set up the file: the person types the PIN and then a password for the file, the bridge makes the file or opens the one that is there, and the TPM keeps the password ([linux-hello#675](https://github.com/LinuxHello/linux-hello/issues/675)). For a website that the policy sends to KeePassXC, the Agent signs in with a passkey from the file after the PIN or a fingerprint ([linux-hello#580](https://github.com/LinuxHello/linux-hello/issues/580)). It answers a browser that only asks which passkeys exist from a list of its own, without opening the file ([linux-hello#710](https://github.com/LinuxHello/linux-hello/issues/710)). Making a passkey in the file is not built yet ([linux-hello#711](https://github.com/LinuxHello/linux-hello/issues/711)), and the whole path has not been tried with a real browser.
 
 ### Plasma Integration
 
@@ -251,7 +251,7 @@ Notice that the Agent calls only the Provider Interface, and that the file is th
 
 | Component | What it does | State |
 | :-- | :-- | :-- |
-| Provider Interface | Answers one request of the Agent: set up the file, list a website's passkeys, create one, sign with one, or delete one. The request carries the password of the file. | Built; the Agent uses it only to set up the file |
+| Provider Interface | Answers one request of the Agent: set up the file, list its passkeys or those of one website, create one, sign with one, or delete one. The request carries the password of the file. | Built; the Agent does not yet ask it to create or delete a passkey |
 | Passkey Database | Reads and writes the KDBX file that holds only passkeys, and signs with them. | Built |
 
 ### Virtual CTAP
