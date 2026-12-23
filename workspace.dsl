@@ -2,7 +2,7 @@
  * Linux Hello — C4 workspace (System Context, Container, Component)
  * Source notes: docs/architecture/ (Arc42 sections, README.md)
  * Status: draft, UNTESTED — validate with the Structurizr CLI before use.
- * Date: 2026-11-08 (ADR-0005 option B; ADR-0014 to 0017; spikes 0008-0012 and 0014; deployment of the Agent)
+ * Date: 2026-12-23 (compared with the code: who opens the TPM, and the services that are deployed; LinuxHello/linux-hello#727)
  */
 workspace "Linux Hello" "Biometric- and PIN-gated passkeys and secrets for the Linux desktop" {
 
@@ -21,7 +21,7 @@ workspace "Linux Hello" "Biometric- and PIN-gated passkeys and secrets for the L
                 enrolment = component "Enrolment Orchestrator" "First-run PIN, root key creation, second-credential prompts (UX8)" "Rust"
                 methodOrch = component "Method Orchestrator" "Runs face, fingerprint and PIN in parallel for a prompt the PAM module opened; first success wins; cancels the rest (UX3); runs fingerprint and Howdy itself (ADR-0023)" "Rust, async"
                 pinSocket = component "PIN Socket" "Dedicated unix stream socket of the Agent in a directory only the Agent's user can change; reads the caller's uid and pid with SO_PEERCRED and accepts the PIN only for the subject user the control call on the bus named; carries the PIN and nothing else, never as a D-Bus message body (ADR-0021)" "Rust, unix socket"
-                pinVerifier = component "PIN Verifier" "Stretches the PIN (per-user salt, slow key derivation) and satisfies TPM2 auth on the root key through a salted HMAC session with parameter encryption; only the Agent talks to the TPM; the Agent's per-user counter throttles before the TPM's anti-hammering applies; every PIN buffer is zeroized (ADR-0021)" "Rust"
+                pinVerifier = component "PIN Verifier" "Stretches the PIN (per-user salt, slow key derivation) and offers the result to the TPM through the TPM Credential Provider, never the PIN itself; sets and changes PINs the same way; the Agent's per-user counter throttles before the TPM's anti-hammering applies; every PIN buffer is zeroized (ADR-0021)" "Rust"
                 faceClient = component "Face Client" "Requests a face match from Howdy" "Rust"
                 fingerClient = component "Fingerprint Client" "Requests a verify from fprintd" "zbus"
                 resetCoord = component "Reset Coordinator" "Destructive reset per ADR-0003 (LH-1)" "Rust"
@@ -39,8 +39,7 @@ workspace "Linux Hello" "Biometric- and PIN-gated passkeys and secrets for the L
             }
             tpmProvider = container "TPM Credential Provider" "Device-bound passkeys under the per-user TPM root key" "Rust daemon" {
                 tpmProviderApi = component "Provider Interface" "Credential operations the Agent calls for a request it allowed; knows nothing about uhid, so another front end can replace the Virtual CTAP Authenticator (ADR-0005, ADR-0033)" "Rust, Unix socket"
-                tpmKeys = component "TPM Key Service" "Root key as a non-primary child of a storage primary, PIN change in place (new blob, old blob deleted), child keys, policy sessions, signing (spike 0011)" "Rust"
-                tpmFfi = component "TPM FFI" "The one module of this container allowed unsafe code; the PAM module has the other (invariant 4)" "tss-esapi"
+                tpmKeys = component "TPM Key Service" "The only part that opens the TPM, in encrypted sessions. Root key as a non-primary child of a storage primary, PIN change in place (new blob, old blob deleted), child keys, policy sessions, signing (spike 0011)" "Rust, tss-esapi"
             }
 
             kpxcBridge = container "KeePassXC Provider Bridge" "Portable passkeys from KeePassXC" "Rust daemon" {
@@ -158,7 +157,9 @@ workspace "Linux Hello" "Biometric- and PIN-gated passkeys and secrets for the L
         methodOrch -> faceClient "Face path"
         methodOrch -> fingerClient "Fingerprint path"
         methodOrch -> authState "Method state and result"
-        pinVerifier -> tpm "TPM2 policy auth" "TCTI device"
+        agent -> tpmProvider "Checks and changes PINs, makes and uses passkeys; sends the wrapped keys with each request" "Unix socket"
+        pinVerifier -> pinManager "Stretches the PIN, reads and writes the PIN record"
+        pinVerifier -> tpmProviderApi "Sets, checks and changes the PIN, opens and closes the unlock window" "Unix socket"
         faceClient -> faceHelper "Match request for one account; the answer is Howdy's exit status, one byte" "unix socket"
         faceCamera -> camera "Asks for its picture formats before Howdy starts, when only an infrared camera may count (ADR-0023, amendment 2026-12-04)" "V4L2 ioctl VIDIOC_ENUM_FMT"
         faceHelper -> howdy "Runs the compare script for the account and reads its exit status; runs howdy add to record a model and reads why it failed" "subprocess"
@@ -172,9 +173,9 @@ workspace "Linux Hello" "Biometric- and PIN-gated passkeys and secrets for the L
         dbusApi -> enrolment "Enrol requests"
         dbusApi -> resetCoord "Reset requests"
         policyEngine -> policyStore "Reads" "TOML"
-        pinManager -> tpmKeys "Change root key auth" "D-Bus"
-        enrolment -> tpmKeys "Create root key" "D-Bus"
-        resetCoord -> tpmKeys "Destroy root key" "D-Bus"
+        enrolment -> tpmProviderApi "Creates the root key" "Unix socket"
+        resetCoord -> pinManager "Deletes the PIN record with the wrapped root key"
+        resetCoord -> credStore "Deletes the passkeys kept in the TPM"
         resetCoord -> linuxPam "Verifies account password" "PAM conversation"
         unlockState -> auditLog "Events"
         pinManager -> auditLog "Events"
@@ -183,15 +184,13 @@ workspace "Linux Hello" "Biometric- and PIN-gated passkeys and secrets for the L
         # Providers
         ctapTranslator -> dbusApi "One typed call per CTAP2 command, for the key's owner; the Agent decides and answers with typed values (ADR-0033)" "D-Bus: CtapGetInfo, CtapMakeCredential, CtapGetAssertion, CtapCancel; callable only by the helper's account"
         dbusApi -> promptUi "Starts and stops the presence, verification and choice prompt through systemd, one per request (ADR-0020, ADR-0034)" "D-Bus to systemd: StartUnit, StopUnit"
-        dbusApi -> tpmProviderApi "Credential operations for a request it allowed (ADR-0033)" "Unix socket"
-        tpmProviderApi -> credStore "Looks up the wrapped key of a credential"
+        dbusApi -> tpmProviderApi "Credential operations for a request it allowed, with the wrapped keys they need (ADR-0033)" "Unix socket"
         dbusApi -> credStore "Finds a site's passkeys for a request with no allow list, and resolves the handles in an allow list (spike 0120)"
         unlockState -> logind "Follows which session is in front and whether it is locked (ADR-0025)" "D-Bus"
         unlockState -> ctapKeyInterface "Asks it to create the virtual key for the user whose session is in front and unlocked, and to remove it on lock, switch or logout (ADR-0025)" "D-Bus: CreateKey and RemoveKey, callable only by the Agent's account (ADR-0030)"
         udev -> ctapHelper "Applies Linux Hello's rules to the devices the helper creates: /dev/uhid for the helper only, each virtual key's hidraw file for its one owner (ADR-0025)" "udev rules"
-        tpmProviderApi -> tpmKeys "Sign assertion"
-        tpmKeys -> tpmFfi "ESAPI calls"
-        tpmFfi -> tpm "Commands" "/dev/tpmrm0"
+        tpmProviderApi -> tpmKeys "Does the one operation a request asks for"
+        tpmKeys -> tpm "Commands" "/dev/tpmrm0"
         dbusApi -> kpxcProviderApi "Credential operations for a request it allowed, with the password of the passkey file (ADR-0033, ADR-0035)" "Unix socket owned by systemd"
         kpxcProviderApi -> kpxcDatabase "Get or create passkey"
         kpxcDatabase -> keepassxc "Shares the passkey database (ADR-0035)" "KDBX 4 file"
@@ -221,22 +220,38 @@ workspace "Linux Hello" "Biometric- and PIN-gated passkeys and secrets for the L
         cliCommands -> cliAgentClient "Invokes"
         cliAgentClient -> dbusApi "Calls" "D-Bus"
 
-        # Deployment: only what runs today. The PAM module, providers and Plasma pieces have no unit yet.
+        # Deployment: the system services. The PAM module, the command line and the Plasma programs run
+        # inside or beside other programs and are in section 7 of the notes, not in this view.
         workstation = deploymentEnvironment "Workstation" {
             deploymentNode "Ubuntu workstation" "Ubuntu 24.04 or 26.04 LTS with a TPM 2.0 (tested in a VM with a software TPM)" "Linux" {
-                systemd = infrastructureNode "systemd" "Starts the unit as user linuxhello with a strict sandbox; ExecStartPre refuses to start unless the AppArmor profile is loaded in enforce mode" "linuxhello-agent.service"
-                apparmorLsm = infrastructureNode "AppArmor" "Profile linuxhello-agent in enforce mode: system bus socket, /dev/tpmrm0, /var/lib/linuxhello, admin policy read-only; no network, capability, ptrace or home directory" "Kernel LSM"
-                systemBus = infrastructureNode "System bus" "dbus-daemon; its policy file: any user calls the Agent's interface; only the Agent's user owns the name and sends its signals" "D-Bus system bus"
-                tpmDevice = infrastructureNode "TPM resource manager" "/dev/tpmrm0, the only device the unit allows" "Kernel"
+                systemd = infrastructureNode "systemd" "Starts each service in a strict sandbox; refuses to start one whose AppArmor profile is not loaded in enforce mode" "systemd units"
+                apparmorLsm = infrastructureNode "AppArmor" "One profile per service, in enforce mode: only the files, devices and sockets that service needs" "Kernel LSM"
+                systemBus = infrastructureNode "System bus" "dbus-daemon; its policy files: any user calls the Agent's interface; only the Agent's user owns the name and sends its signals; only the Agent calls the uhid helper" "D-Bus system bus"
+                tpmDevice = infrastructureNode "TPM resource manager" "/dev/tpmrm0, open to the TPM provider's unit only" "Kernel"
+                uhidDevice = infrastructureNode "uhid device" "/dev/uhid, open to the uhid helper only" "Kernel"
                 stateDir = infrastructureNode "State directory" "/var/lib/linuxhello, mode 0700" "Filesystem"
                 adminPolicyDir = infrastructureNode "Admin policy" "/etc/linuxhello/policy.d, read-only for the Agent" "Filesystem"
                 agentInstance = containerInstance agent
+                tpmProviderInstance = containerInstance tpmProvider
+                ctapInstance = containerInstance ctapHelper
+                faceInstance = containerInstance faceHelper
+                kpxcInstance = containerInstance kpxcBridge
             }
         }
-        systemd -> agentInstance "Starts and sandboxes" "systemd unit"
+        systemd -> agentInstance "Starts and sandboxes" "linuxhello-agent.service"
+        systemd -> tpmProviderInstance "Starts and sandboxes" "linuxhello-tpm-provider.service"
+        systemd -> ctapInstance "Starts and sandboxes" "linuxhello-ctap.service"
+        systemd -> faceInstance "Starts for each request" "linuxhello-face.socket, linuxhello-face-enrol.socket"
+        systemd -> kpxcInstance "Starts for a request, as the person whose file it is" "linuxhello-kpxc-bridge@<uid>.socket"
         apparmorLsm -> agentInstance "Confines (enforce)"
+        apparmorLsm -> tpmProviderInstance "Confines (enforce)"
+        apparmorLsm -> ctapInstance "Confines (enforce)"
+        apparmorLsm -> faceInstance "Confines (enforce)"
+        apparmorLsm -> kpxcInstance "Confines (enforce)"
         agentInstance -> systemBus "Owns the Agent's bus name and serves the state API" "D-Bus, unix socket"
-        agentInstance -> tpmDevice "Will open (not yet used)" "/dev/tpmrm0"
+        ctapInstance -> systemBus "Calls the Agent; owns the helper's name" "D-Bus, unix socket"
+        tpmProviderInstance -> tpmDevice "Opens; no other service does" "/dev/tpmrm0"
+        ctapInstance -> uhidDevice "Creates each user's virtual key" "/dev/uhid"
         agentInstance -> stateDir "Reads and writes" "Filesystem"
         agentInstance -> adminPolicyDir "Reads" "Filesystem"
     }
