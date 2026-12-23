@@ -44,8 +44,8 @@ workspace "Linux Hello" "Biometric- and PIN-gated passkeys and secrets for the L
             }
 
             kpxcBridge = container "KeePassXC Provider Bridge" "Portable passkeys from KeePassXC" "Rust daemon" {
-                kpxcProviderApi = component "Provider Interface" "Answers one request of the Agent on a connection systemd hands it: list, create, sign, delete (ADR-0033, ADR-0035)" "Rust, Unix socket"
-                kpxcDatabase = component "Passkey Database" "Reads and writes the KDBX 4 file that holds only passkeys, shared with KeePassXC, and signs with them; writes only when a passkey is created or deleted (ADR-0035)" "Rust, keepass"
+                kpxcProviderApi = component "Provider Interface" "Answers one request of the Agent on a connection systemd hands it: set up the file, list, create, sign, delete (ADR-0033, ADR-0035)" "Rust, Unix socket"
+                kpxcDatabase = component "Passkey Database" "Reads and writes the KDBX 4 file that holds only passkeys, shared with KeePassXC, and signs with them; writes only when the file is made and when a passkey is created or deleted (ADR-0035)" "Rust, keepass"
             }
 
             ctapHelper = container "Virtual CTAP Authenticator" "Presents Linux Hello as a FIDO security key to browsers and apps; reads each request and passes it to the Agent as one typed call, and decides nothing itself (ADR-0005 option B, ADR-0033)" "Rust daemon, uhid (privileged helper)" {

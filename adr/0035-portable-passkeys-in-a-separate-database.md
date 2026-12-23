@@ -83,7 +83,7 @@ So the separate database is not a stopgap with an end in sight. Decision 6's swi
 
 ## Amendment 2026-12-22 (accepted): where the file lives and how it is opened
 
-Decided by the maintainer on [linux-hello#661](https://github.com/LinuxHello/linux-hello/issues/661) (option A). None of it is built yet.
+Decided by the maintainer on [linux-hello#661](https://github.com/LinuxHello/linux-hello/issues/661) (option A). Built and tested: the bridge with its unit and profile, and the set-up of the file with its password kept in the TPM ([linux-hello#675](https://github.com/LinuxHello/linux-hello/issues/675)). Not built yet: using the password for a sign-in ([linux-hello#580](https://github.com/LinuxHello/linux-hello/issues/580)).
 
 The decision above had left open where the passkey file lives, which account the bridge runs as, and how the person gives Linux Hello the file's password. The bridge cannot be built without them. [Spike 0658](../spikes/0658-where-the-passkey-file-lives.md) tried the first two; the third is reasoned from the way the PIN travels today.
 

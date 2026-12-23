@@ -116,7 +116,7 @@ The table lists the containers so that you can look one up. The subsections afte
 
 **How the Agent reaches it.** Over a local socket that belongs to systemd, the program that starts and supervises Linux services. systemd starts the bridge for one connection, the bridge answers one request, and it ends. The bridge runs as the person whose file it opens, so if it made the socket itself, another program of that person could put a socket of its own in the same place and be sent the password of the passkey file.
 
-**State: partly built.** The program that reads the file, signs and answers a request is built and tested. The systemd units and the AppArmor profile, the rules that limit which files it may touch, are not, and without that profile the program refuses to start ([linux-hello#674](https://github.com/LinuxHello/linux-hello/issues/674)). The Agent does not call it yet ([linux-hello#580](https://github.com/LinuxHello/linux-hello/issues/580)).
+**State: partly built.** The program that makes and reads the file, signs and answers a request is built and tested, with its systemd units and its AppArmor profile, the rules that limit which files it may touch. Without that profile the program refuses to start. The Agent uses it to set up the file: the person types the PIN and then a password for the file, the bridge makes the file or opens the one that is there, and the TPM keeps the password ([linux-hello#675](https://github.com/LinuxHello/linux-hello/issues/675)). The Agent does not yet use it to sign in to a website ([linux-hello#580](https://github.com/LinuxHello/linux-hello/issues/580)).
 
 ### Plasma Integration
 
@@ -251,7 +251,7 @@ Notice that the Agent calls only the Provider Interface, and that the file is th
 
 | Component | What it does | State |
 | :-- | :-- | :-- |
-| Provider Interface | Answers one request of the Agent: list a website's passkeys, create one, sign with one, or delete one. The request carries the password of the file. | Built; nothing starts it yet |
+| Provider Interface | Answers one request of the Agent: set up the file, list a website's passkeys, create one, sign with one, or delete one. The request carries the password of the file. | Built; the Agent uses it only to set up the file |
 | Passkey Database | Reads and writes the KDBX file that holds only passkeys, and signs with them. | Built |
 
 ### Virtual CTAP
