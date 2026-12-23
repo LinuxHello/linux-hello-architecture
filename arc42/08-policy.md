@@ -7,7 +7,7 @@ owner: "@atterdag"
 concepts: [policy, routing-policy, windows-hello-for-business, arc42]
 tags: [architecture, arc42, policy]
 sources: ["08-crosscutting-concepts.md", "12-glossary.md", "../adr/0014-agent-bus.md", "../adr/0018-user-policy-layer.md", "../adr/0023-pam-module-and-login-failure.md", "https://github.com/LinuxHello/linux-hello/blob/main/docs/architecture/policy-semantics.md", "https://github.com/LinuxHello/linux-hello/blob/main/policy/policy.example.toml"]
-date: 2026-11-17
+date: 2026-12-23
 ---
 
 # 8. Crosscutting concepts: policy
@@ -54,7 +54,7 @@ When two of the administrator's files disagree, the stricter value wins.
 | Methods | `face_requires_ir` | Only a face seen by an infrared camera counts, which a photograph cannot fool as easily. The face helper asks Howdy's camera for its picture formats and does not start Howdy when none is greyscale ([ADR-0023](../adr/0023-pam-module-and-login-failure.md), amendment of 2026-12-04) | Enhanced anti-spoofing |
 | Methods | `require_hardware_tpm` | Refuse a TPM emulated in software | Use a hardware security device |
 | Context | `methods`, `factors`, `reverify_after` | Per situation: which methods are allowed, how many must succeed, and after how long the user must prove who they are again | None; Linux Hello's own addition |
-| Website | `provider`, `prompt`, `factors`, `require_second_credential` | Per website or group of websites: the key store (`tpm`, `keepassxc` or `any`), the prompt level, how many methods must succeed, and whether to remind the person, when a passkey is made, to make a second one elsewhere so that a lost one can be replaced. The reminder is decided but not built; Linux Hello cannot check whether a second passkey exists ([ADR-0018](../adr/0018-user-policy-layer.md), amendment of 2026-12-23) | None; Linux Hello's own addition |
+| Website | `provider`, `prompt`, `factors`, `require_second_credential` | Per website or group of websites: the key store (`tpm`, `keepassxc` or `any`), the prompt level, how many methods must succeed, and whether to remind the person, when a passkey is made, to make a second one elsewhere so that a lost one can be replaced. The passkey window shows the reminder; Linux Hello cannot check whether a second passkey exists ([ADR-0018](../adr/0018-user-policy-layer.md), amendment of 2026-12-23) | None; Linux Hello's own addition |
 
 ## An example
 
@@ -87,4 +87,4 @@ require_second_credential = true
 
 ## What exists today
 
-Built and tested: the schema and its strict parsing (any unknown key makes a file unparseable, and a test parses the example above), the three layers and how they combine, the PIN-only state, and the user's layer with `GetUserPolicy` and `SetUserPolicy`. Not built: anything that acts on the answers, because the parts that would ask, such as the Method Orchestrator and the providers, do not exist yet. The comment at the top of the example file still calls the key names proposals; until a release, they may change.
+Built and tested: the schema and its strict parsing (any unknown key makes a file unparseable, and a test parses the example above), the three layers and how they combine, the PIN-only state, and the user's layer with `GetUserPolicy` and `SetUserPolicy`, which needs the user's PIN. The Agent follows the answers at every sign-in and every passkey request. Not built: `linuxhello-ctl policy edit`; the settings page changes the user's layer. The comment at the top of the example file still calls the key names proposals; until a release, they may change.
