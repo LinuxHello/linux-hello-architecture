@@ -179,7 +179,7 @@ This level opens each container and shows the pieces inside it. Each subsection 
 
 The diagram shows the pieces of the Agent, the Linux Hello parts that call it, the other Linux Hello services it calls, such as the TPM provider, and the outside programs it uses: fprintd, Howdy, Linux-PAM, logind and the system journal.
 
-![C4 component view of the Linux Hello Agent: the D-Bus API and PIN Socket receive requests; the Method Orchestrator runs the PIN Verifier, Face Client and Fingerprint Client; the PIN Verifier and the Enrolment Orchestrator call the TPM provider; the PIN Manager keeps the PIN record, and the Reset Coordinator deletes it; the Credential Index lists the passkeys websites can find; the Unlock State Manager follows logind and starts and stops the virtual key; the Audit Logger writes to the journal](../diagrams/Agent.svg)
+![C4 component view of the Linux Hello Agent: the D-Bus API and PIN Socket receive requests; the Method Orchestrator runs the PIN Verifier, Face Client and Fingerprint Client; the PIN Verifier and the Enrolment Orchestrator call the TPM provider; the PIN Manager keeps the PIN record, and the Reset Coordinator asks polkit and then deletes it; the Credential Index lists the passkeys websites can find; the Unlock State Manager follows logind and starts and stops the virtual key; the Audit Logger writes to the journal](../diagrams/Agent.svg)
 
 Notice that only two pieces receive anything from outside the Agent: the D-Bus API and the PIN Socket. Every request passes one of them, and both check who the caller is before anything else.
 
