@@ -61,7 +61,6 @@ The ratings come from two places. Risks recorded as issues in the code repositor
 | :-- | :-- | :-- |
 | Browsers show Linux Hello as a security key, not as "this device" | A virtual security key works with every browser today, without a change in any other project ([ADR-0005](../adr/0005-provider-path.md)) | Offer Linux Hello as part of the computer (a *platform authenticator*) once the Linux desktop has a way to do so |
 | Part of the confinement checks still runs by hand from the maintainer's private repository | They were first written for a test virtual machine | Run all of them in CI ([linux-hello#149](https://github.com/LinuxHello/linux-hello/issues/149); the first part runs there since [linux-hello#239](https://github.com/LinuxHello/linux-hello/pull/239)) |
-| The amendment of [ADR-0018](../adr/0018-user-policy-layer.md) of 2026-11-10 is still proposed, but the code already follows it | The code needed the rule before the decision was formally taken | Accept the amendment, or change the code |
 
 ## Questions answered earlier
 

@@ -78,7 +78,7 @@ These ADRs decide how Linux Hello works. Each row says in one sentence what the 
 | ADR | What it decides | Status |
 | :-- | :-- | :-- |
 | [ADR-0003](../adr/0003-destructive-reset.md) | A forgotten PIN can only be reset by deleting the user's keys; there is no recovery key, and the user registers new passkeys with each website. | accepted |
-| [ADR-0018](../adr/0018-user-policy-layer.md) | Each user's own rules are kept by the Agent in its state directory and changed over D-Bus, not read from the home directory. Its amendment of 2026-11-10, that a user's rules can never weaken an administrator's, is proposed but already built. | accepted; amendment proposed |
+| [ADR-0018](../adr/0018-user-policy-layer.md) | Each user's own rules are kept by the Agent in its state directory and changed over D-Bus, not read from the home directory. Its amendment of 2026-11-10 says that a user's rules can never weaken an administrator's. | accepted |
 
 ## 9.3 Decisions about the project
 
