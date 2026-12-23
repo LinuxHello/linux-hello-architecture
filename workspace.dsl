@@ -38,13 +38,13 @@ workspace "Linux Hello" "Biometric- and PIN-gated passkeys and secrets for the L
                 faceCamera = component "Camera Format Query" "Asks the camera Howdy uses for its picture formats with one ioctl, so that face_requires_ir can refuse a camera with no greyscale format; the one module of this container allowed unsafe code (invariant 4)" "Rust, V4L2"
             }
             tpmProvider = container "TPM Credential Provider" "Device-bound passkeys under the per-user TPM root key" "Rust daemon" {
-                tpmProviderApi = component "Provider Interface" "Credential operations the Agent calls for a request it allowed; knows nothing about uhid, so another front end can replace the Virtual CTAP Authenticator (ADR-0005, ADR-0033)" "zbus"
+                tpmProviderApi = component "Provider Interface" "Credential operations the Agent calls for a request it allowed; knows nothing about uhid, so another front end can replace the Virtual CTAP Authenticator (ADR-0005, ADR-0033)" "Rust, Unix socket"
                 tpmKeys = component "TPM Key Service" "Root key as a non-primary child of a storage primary, PIN change in place (new blob, old blob deleted), child keys, policy sessions, signing (spike 0011)" "Rust"
                 tpmFfi = component "TPM FFI" "The one module of this container allowed unsafe code; the PAM module has the other (invariant 4)" "tss-esapi"
             }
 
             kpxcBridge = container "KeePassXC Provider Bridge" "Portable passkeys from KeePassXC" "Rust daemon" {
-                kpxcProviderApi = component "Provider Interface" "Credential operations the Agent calls for a request it allowed (ADR-0005, ADR-0033)" "zbus"
+                kpxcProviderApi = component "Provider Interface" "Answers one request of the Agent on a connection systemd hands it: list, create, sign, delete (ADR-0033, ADR-0035)" "Rust, Unix socket"
                 kpxcDatabase = component "Passkey Database" "Reads and writes the KDBX 4 file that holds only passkeys, shared with KeePassXC, and signs with them; writes only when a passkey is created or deleted (ADR-0035)" "Rust, keepass"
             }
 
@@ -183,8 +183,7 @@ workspace "Linux Hello" "Biometric- and PIN-gated passkeys and secrets for the L
         # Providers
         ctapTranslator -> dbusApi "One typed call per CTAP2 command, for the key's owner; the Agent decides and answers with typed values (ADR-0033)" "D-Bus: CtapGetInfo, CtapMakeCredential, CtapGetAssertion, CtapCancel; callable only by the helper's account"
         dbusApi -> promptUi "Starts and stops the presence, verification and choice prompt through systemd, one per request (ADR-0020, ADR-0034)" "D-Bus to systemd: StartUnit, StopUnit"
-        dbusApi -> tpmProviderApi "Credential operations for a request it allowed (ADR-0033)" "D-Bus"
-        tpmProviderApi -> dbusApi "Checks unlock and policy" "D-Bus"
+        dbusApi -> tpmProviderApi "Credential operations for a request it allowed (ADR-0033)" "Unix socket"
         tpmProviderApi -> credStore "Looks up the wrapped key of a credential"
         dbusApi -> credStore "Finds a site's passkeys for a request with no allow list, and resolves the handles in an allow list (spike 0120)"
         unlockState -> logind "Follows which session is in front and whether it is locked (ADR-0025)" "D-Bus"
@@ -193,8 +192,7 @@ workspace "Linux Hello" "Biometric- and PIN-gated passkeys and secrets for the L
         tpmProviderApi -> tpmKeys "Sign assertion"
         tpmKeys -> tpmFfi "ESAPI calls"
         tpmFfi -> tpm "Commands" "/dev/tpmrm0"
-        dbusApi -> kpxcProviderApi "Credential operations for a request it allowed (ADR-0033)" "D-Bus"
-        kpxcProviderApi -> dbusApi "Checks unlock and policy" "D-Bus"
+        dbusApi -> kpxcProviderApi "Credential operations for a request it allowed, with the password of the passkey file (ADR-0033, ADR-0035)" "Unix socket owned by systemd"
         kpxcProviderApi -> kpxcDatabase "Get or create passkey"
         kpxcDatabase -> keepassxc "Shares the passkey database (ADR-0035)" "KDBX 4 file"
 
