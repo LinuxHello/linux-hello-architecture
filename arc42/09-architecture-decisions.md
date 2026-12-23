@@ -33,6 +33,7 @@ The status words:
 | :-- | :-- |
 | proposed | Written and open for review, but not yet decided by the maintainer. A proposed ADR is not yet binding. |
 | accepted | Decided. Code and documentation must follow it. |
+| rejected | Considered and not adopted; the ADR says why. Kept so the reasons are not lost. |
 | superseded | Replaced by a later ADR, which it names. Kept so the history stays readable. |
 
 When sources disagree, `linux-hello` resolves them in a fixed order: first the code on `main` with its tests, then the accepted ADRs, then these architecture notes ([source of truth in linux-hello's AGENTS.md](https://github.com/LinuxHello/linux-hello/blob/main/AGENTS.md#source-of-truth)). So an accepted ADR wins over a section of this documentation that says something else, and such a section is a mistake to be fixed.
@@ -93,7 +94,7 @@ These ADRs decide how Linux Hello is built, licensed and documented, rather than
 | [ADR-0031](../adr/0031-lead-works-under-standing-rules.md) | Claude works the backlog without asking at each step: the maintainer certifies a pull request once, when he merges it, merges by risk class, and decides from one slide with a recommendation. Amends ADR-0004. | accepted |
 | [ADR-0032](../adr/0032-lead-merges-maintainer-certifies-after-review.md) | Claude merges green pull requests itself; the maintainer reviews `main` and certifies everything since his last certification with one signed tag. Nothing is released before that. Amends ADR-0004 and ADR-0031. | accepted |
 | [ADR-0007](../adr/0007-unattended-agent-loops.md) | The AI agents may run in loops without a person at the keyboard, sharing state only through GitHub issues and their labels. | proposed |
-| [ADR-0019](../adr/0019-shared-agent-memory.md) | A memory service for the AI agents, which returns evidence with where it came from and never a verdict. | proposed |
+| [ADR-0019](../adr/0019-shared-agent-memory.md) | A memory service for the AI agents, which returns evidence with where it came from and never a verdict. Not adopted, because nothing uses it. | rejected |
 | [ADR-0009](../adr/0009-self-hosted-runner.md) | The maintainer's workstation runs some CI jobs, none of them required and none signing anything. | proposed |
 | [ADR-0006](../adr/0006-attested-quality-gates-and-releases.md) | Which CI checks every commit must pass, and how releases are signed and proven to come from reviewed code. | accepted |
 | [ADR-0008](../adr/0008-code-documentation-mapped-to-c4.md) | Every piece of code is documented and names the part of the C4 model it implements. Amended on 2026-11-05 to publish the code documentation with generated diagrams. | accepted |
