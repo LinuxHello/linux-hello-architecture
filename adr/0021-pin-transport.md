@@ -212,7 +212,7 @@ In plain words: setting up the file works like changing a PIN. The settings page
 | **A. One call, `SetPasskeyFile`;** `ExpectPin` announces both secrets (chosen) | One new name; the same steps as `ChangePin`, which clients already follow | `ExpectPin` also announces something that is not a PIN |
 | B. Two calls, `SetPasskeyFile` and `ExpectPasskeyFilePassword` | Each name says exactly which secret comes next | Two names that can never be taken back, and a second table of who may send what |
 
-**Option A,** decided by the maintainer on [linux-hello#677](https://github.com/LinuxHello/linux-hello/issues/677). Not built yet.
+**Option A,** decided by the maintainer on [linux-hello#677](https://github.com/LinuxHello/linux-hello/issues/677). Built and tested ([linux-hello#675](https://github.com/LinuxHello/linux-hello/issues/675)); the settings page does not offer it yet ([linux-hello#704](https://github.com/LinuxHello/linux-hello/issues/704)).
 
 1. **The method.** `SetPasskeyFile(s prompt_id)` on `io.github.LinuxHello.Agent1`. It returns nothing at once. Success of the call means the Agent has started and waits; the outcome arrives as the `Result` signal of the prompt.
 2. **The secrets, in order.** The current PIN first, then the file's password. The caller announces each with its own `ExpectPin(prompt_id)`. The Agent accepts the second only after the TPM has accepted the first, so a password sent too early is never tried as a PIN.
