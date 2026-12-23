@@ -14,7 +14,7 @@ date: 2026-12-23
 
 ## Status
 
-Accepted, 2026-12-22: option H, decided by the maintainer on [linux-hello#598](https://github.com/LinuxHello/linux-hello/issues/598). It changes a published security promise (invariant 2 of linux-hello's `AGENTS.md`). [Spike 0598](../spikes/0598-separate-passkey-database.md) tried it with a real KeePassXC; decision 7 comes from it. The provider is not built. KeePassXC turned down the request of decision 6 on the same day (see *KeePassXC's answers*); the decision stands. Amended 2026-12-22 (accepted, option A of [linux-hello#661](https://github.com/LinuxHello/linux-hello/issues/661)): where the file lives, which account the bridge runs as, and how its password is kept and typed; see *Amendment 2026-12-22*. Amended 2026-12-23 (accepted, option A of [linux-hello#678](https://github.com/LinuxHello/linux-hello/issues/678)): the Agent keeps a list of the portable passkeys; see *Amendment 2026-12-23*.
+Accepted, 2026-12-22: option H, decided by the maintainer on [linux-hello#598](https://github.com/LinuxHello/linux-hello/issues/598). It changes a published security promise (invariant 2 of linux-hello's `AGENTS.md`). [Spike 0598](../spikes/0598-separate-passkey-database.md) tried it with a real KeePassXC; decision 7 comes from it. The provider is not built. KeePassXC turned down the request of decision 6 on the same day (see *KeePassXC's answers*); the decision stands. Amended 2026-12-22 (accepted, option A of [linux-hello#661](https://github.com/LinuxHello/linux-hello/issues/661)): where the file lives, which account the bridge runs as, and how its password is kept and typed; see *Amendment 2026-12-22*. Amended 2026-12-23 (accepted, option A of [linux-hello#678](https://github.com/LinuxHello/linux-hello/issues/678)): the Agent keeps a list of the portable passkeys; and the same day (option A of [linux-hello#708](https://github.com/LinuxHello/linux-hello/issues/708)): the list also holds the account names. See *Amendment 2026-12-23* for both.
 
 ## Context
 
@@ -123,15 +123,23 @@ So the [Agent](../arc42/12-glossary.md#agent) keeps a list of what is in the fil
 
 **Option A,** in these parts:
 
-1. **What the list holds.** For each portable passkey the SHA-256 hash of the website's name and the passkey's credential ID, the number by which the website knows it. No key, no account name, no website name.
+1. **What the list holds.** For each portable passkey the SHA-256 hash of the website's name and the passkey's credential ID, the number by which the website knows it. Also the account name and the date the passkey was made, so that the person can pick the account ([linux-hello#708](https://github.com/LinuxHello/linux-hello/issues/708), below). No key and no website name.
 2. **Where.** One file per person in the Agent's own state directory, next to the [Credential Index](../arc42/12-glossary.md#credential-index), readable by the Agent only.
 3. **When it is renewed.** At each PIN entry that opens the person's keys, and at each creation or use of a portable passkey. Each renewal replaces the whole list.
 4. **What it decides.** Whether a website is told that a passkey exists, and whether the window opens. It never decides that a signature is made: after the gesture the bridge looks in the file itself, and a passkey that is no longer there gives "no credentials".
 5. **When it is damaged or missing,** no portable passkey is offered until the next PIN entry. It never falls back to opening the file.
 6. **A reset deletes it,** together with the sealed password. Both come back when the person sets up the file again.
 
-**What this tells others.** The hash of a website's name can be guessed by trying known names. Someone who can read the Agent's state directory, which takes root's rights, can therefore learn which websites a person has portable passkeys for. The Credential Index already tells the same for passkeys in the TPM.
+**What this tells others.** The hash of a website's name can be guessed by trying known names, and the account names can simply be read. Someone who can read the Agent's state directory, which takes root's rights, can therefore learn which websites a person has portable passkeys for, and under which account, without the password of the file. The Credential Index already tells the same for passkeys in the TPM.
 
-**Still open.** With several portable passkeys for one website the person has to pick the account before the gesture ([ADR-0020](0020-presence-and-verification.md), amendment of 2026-12-23), but this list has no account names. This is settled before portable passkeys are used for sign-in; until then a website that fits several is refused. The question is with the maintainer ([linux-hello#708](https://github.com/LinuxHello/linux-hello/issues/708)).
+**Why the account names are in the list.** With several passkeys for one website the person picks the account before a touch or the PIN counts ([ADR-0020](0020-presence-and-verification.md), amendment of 2026-12-23). At that moment the file is still closed, so the window can only show what the list holds. The first version of this amendment kept the names out and left the question open. The maintainer decided it on [linux-hello#708](https://github.com/LinuxHello/linux-hello/issues/708) the same day. The names are decided but not built; until they are, a website that fits several portable passkeys is refused.
 
-Tests the code will name: `the_passkey_file_is_never_opened_for_a_silent_probe`, `the_list_of_portable_passkeys_is_renewed_at_a_pin_entry_and_at_each_use`, `a_damaged_list_offers_no_portable_passkey`, `the_list_holds_no_key_and_no_name`.
+| Option | Pros | Cons |
+| :-- | :-- | :-- |
+| **A. Keep the names in the list** (chosen) | The person chooses in the same way for both kinds of passkey, before anything counts | Someone with root's rights can read the account names without the file's password |
+| B. Ask after the PIN: open the file, then show the accounts | No names are stored outside the file | The gesture is given before the account is known, which ADR-0020 rules out |
+| C. Refuse websites with several portable passkeys | Nothing to build, nothing stored | A person with two accounts at a website cannot use either, unless the website names a passkey |
+
+KeePassXC stores one name for a passkey and no separate display name. The window therefore shows that name and the date; the display name stays empty for a portable passkey.
+
+Tests the code will name: `the_passkey_file_is_never_opened_for_a_silent_probe`, `the_list_of_portable_passkeys_is_renewed_at_a_pin_entry_and_at_each_use`, `a_damaged_list_offers_no_portable_passkey`, `the_list_holds_no_key_and_no_website_name`, `a_portable_passkey_is_chosen_by_its_account_name`.
