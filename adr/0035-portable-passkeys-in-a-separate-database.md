@@ -83,7 +83,7 @@ So the separate database is not a stopgap with an end in sight. Decision 6's swi
 
 ## Amendment 2026-12-22 (accepted): where the file lives and how it is opened
 
-Decided by the maintainer on [linux-hello#661](https://github.com/LinuxHello/linux-hello/issues/661) (option A). Built and tested: the bridge with its unit and profile, and the set-up of the file with its password kept in the TPM ([linux-hello#675](https://github.com/LinuxHello/linux-hello/issues/675)). Not built yet: using the password for a sign-in ([linux-hello#580](https://github.com/LinuxHello/linux-hello/issues/580)).
+Decided by the maintainer on [linux-hello#661](https://github.com/LinuxHello/linux-hello/issues/661) (option A). Built and tested: the bridge with its unit and profile, and the set-up of the file with its password kept in the TPM ([linux-hello#675](https://github.com/LinuxHello/linux-hello/issues/675)). So is a sign-in with the passkeys in the file, by the PIN or by a fingerprint in the unlock window ([linux-hello#580](https://github.com/LinuxHello/linux-hello/issues/580)). Not built yet: making a passkey in the file ([linux-hello#711](https://github.com/LinuxHello/linux-hello/issues/711)).
 
 The decision above had left open where the passkey file lives, which account the bridge runs as, and how the person gives Linux Hello the file's password. The bridge cannot be built without them. [Spike 0658](../spikes/0658-where-the-passkey-file-lives.md) tried the first two; the third is reasoned from the way the PIN travels today.
 
@@ -109,7 +109,7 @@ Tests the code will name: `the_passkey_database_password_opens_only_with_the_pin
 
 ## Amendment 2026-12-23 (accepted): the Agent keeps a list of the portable passkeys
 
-Decided by the maintainer on [linux-hello#678](https://github.com/LinuxHello/linux-hello/issues/678) (option A). Not built yet.
+Decided by the maintainer on [linux-hello#678](https://github.com/LinuxHello/linux-hello/issues/678) (option A). Built and tested ([linux-hello#710](https://github.com/LinuxHello/linux-hello/issues/710)); that the list is renewed when a portable passkey is made waits until one can be made ([linux-hello#711](https://github.com/LinuxHello/linux-hello/issues/711)).
 
 Before a browser asks the person anything, it asks the security key which passkeys it has. The person sees nothing of that question, so nobody has proved who they are at that moment. Portable passkeys are in an encrypted file that only the PIN, or a fingerprint in the unlock window, opens. Without an answer the browser moves on and never offers the passkey.
 
@@ -132,6 +132,6 @@ So the [Agent](../arc42/12-glossary.md#agent) keeps a list of what is in the fil
 
 **What this tells others.** The hash of a website's name can be guessed by trying known names. Someone who can read the Agent's state directory, which takes root's rights, can therefore learn which websites a person has portable passkeys for. The Credential Index already tells the same for passkeys in the TPM.
 
-**Still open.** With several portable passkeys for one website the person has to pick the account before the gesture ([ADR-0020](0020-presence-and-verification.md), amendment of 2026-12-23), but this list has no account names. This is settled before portable passkeys are used for sign-in; until then a website that fits several is refused.
+**Still open.** With several portable passkeys for one website the person has to pick the account before the gesture ([ADR-0020](0020-presence-and-verification.md), amendment of 2026-12-23), but this list has no account names. This is settled before portable passkeys are used for sign-in; until then a website that fits several is refused. The question is with the maintainer ([linux-hello#708](https://github.com/LinuxHello/linux-hello/issues/708)).
 
 Tests the code will name: `the_passkey_file_is_never_opened_for_a_silent_probe`, `the_list_of_portable_passkeys_is_renewed_at_a_pin_entry_and_at_each_use`, `a_damaged_list_offers_no_portable_passkey`, `the_list_holds_no_key_and_no_name`.
