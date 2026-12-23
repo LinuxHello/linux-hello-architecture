@@ -7,7 +7,7 @@ owner: "@atterdag"
 concepts: [user-journeys, runtime-view, arc42]
 tags: [architecture, arc42]
 sources: ["README.md", "12-glossary.md", "../adr/0003-destructive-reset.md", "../adr/0014-agent-bus.md", "../adr/0016-prompt-hosts.md", "../adr/0020-presence-and-verification.md", "../adr/0021-pin-transport.md", "../adr/0023-pam-module-and-login-failure.md", "../spikes/0094-virtual-ctap-end-to-end.md", "../spikes/0120-resident-keys-presence-and-uv.md", "https://github.com/LinuxHello/linux-hello/blob/main/docs/architecture/agent-restart.md", "https://docs.arc42.org/section-6/"]
-date: 2026-12-22
+date: 2026-12-23
 ---
 
 # 6. Runtime view
@@ -18,7 +18,7 @@ Part of the [Arc42 architecture documentation](README.md).
 
 How to read the diagrams: each column is one program, named as in [section 5](05-building-block-view.md). Time runs from top to bottom. A solid arrow is a request, a dashed arrow is the answer. A note across columns explains a step in words.
 
-Linux Hello does not sign anyone in yet (see [what works today](01-introduction-and-goals.md#what-works-today)). Every walkthrough therefore says which steps are built, which are decided but not built, and which are open.
+Linux Hello is not finished, and it has been tried in test machines only (see [what works today](01-introduction-and-goals.md#what-works-today)). Every walkthrough therefore says which steps are built, what the tests did not cover, and what is decided but not built. The marks were compared with the code on 23 December 2026.
 
 | Walkthrough | What the user does | Main decisions |
 | :-- | :-- | :-- |
@@ -31,14 +31,14 @@ Linux Hello does not sign anyone in yet (see [what works today](01-introduction-
 
 **What the user sees.** The user turns on the computer. The login screen shows their name, a fingerprint symbol with "Touch the sensor", a face symbol with "Look at the camera", and a PIN field. They touch the sensor and the desktop opens. Had they looked at the camera instead, or typed the PIN, the result would be the same: whichever succeeds first wins (requirement UX3 in [section 8](08-crosscutting-concepts.md#requirements)).
 
-**State.** The Agent's calls for opening and following a prompt are built and tested. The PAM module ([linux-hello#196](https://github.com/LinuxHello/linux-hello/issues/196)), the running of fprintd and Howdy by the Agent, and the login-screen theme are decided but not built.
+**State.** Built: the Agent, the PAM module, the fingerprint and the face, and Linux Hello's own login screen, the greeter. They are tested in a virtual machine: the fingerprint with the real fprintd and a virtual reader, and once with a USB reader; the face with the real Howdy and a virtual camera. The live method symbols on the login screen are not there yet: the greeter shows the questions and messages that PAM passes on, and the fingerprint and the face run behind them.
 
-The diagram follows one login at the SDDM login screen. Five programs take part: the login screen with Linux Hello's theme, the PAM module `pam_linuxhello` that the login screen loads, the Agent, and the two programs that check the user, fprintd for fingerprints and Howdy for faces.
+The diagram follows one login as it is designed, with the live symbols. Five programs take part: Linux Hello's login screen, which the login service greetd runs, the PAM module `pam_linuxhello` that greetd loads, the Agent, and the two programs that check the user, fprintd for fingerprints and Howdy for faces.
 
 ```mermaid
 sequenceDiagram
   actor U as User
-  participant G as Login screen<br/>(SDDM with Linux Hello theme)
+  participant G as Login screen<br/>(Linux Hello Greeter under greetd)
   participant P as pam_linuxhello<br/>(inside the login screen's PAM stack)
   participant A as Agent<br/>(system service)
   participant F as fprintd
@@ -78,14 +78,14 @@ Step by step:
 - **The PAM module only asks.** It runs no method itself and starts no thread or program inside the login screen ([ADR-0023](../adr/0023-pam-module-and-login-failure.md)). Everything that can hang or crash runs in the Agent, which is confined and restarted by systemd if it fails.
 - **The indicator is only for the user's eyes.** The login screen shows what the Agent tells it, but the decision is made by the Agent from what fprintd and Howdy report. A program of the same user that disturbs the indicator can make it show the wrong state; it cannot change the result ([ADR-0014](../adr/0014-agent-bus.md), amendment of 2026-11-16).
 - **A PIN does not travel on the bus.** Had the user typed the PIN, the PAM module would have passed it to the Agent over the Agent's [PIN socket](12-glossary.md#pin-socket), never as a D-Bus message, and only the TPM would have checked it ([ADR-0021](../adr/0021-pin-transport.md)).
-- **Decided, not built:** after the PIN, a fingerprint or face match may open the user's keys in the TPM only through a TPM policy that holds until the next lock, logout or reboot, with a fresh signature by the Agent's own TPM key for each use. [ADR-0029](../adr/0029-biometric-unlock-tpm-policy.md) decides it; [spike 0136](../spikes/0136-biometric-match-ties-to-tpm.md) showed it on a software TPM, and a hardware TPM run is still to come ([linux-hello#136](https://github.com/LinuxHello/linux-hello/issues/136)).
-- **Other places.** `sudo` and the text console work the same way. The lock screen on Plasma 6.8 and later shows KDE's own face and fingerprint services instead of Linux Hello's prompt, so there the methods do not run in one prompt ([ADR-0016](../adr/0016-prompt-hosts.md)).
+- **A match opens keys only after a PIN.** After the PIN, a fingerprint or face match may open the user's keys in the TPM only through a TPM policy that holds until the next lock, logout or reboot, with a fresh signature by the Agent's own TPM key for each use ([ADR-0029](../adr/0029-biometric-unlock-tpm-policy.md)). This is built and tested on a software TPM; a run on a hardware TPM is still to come.
+- **Other places.** `sudo` and the text console work the same way. So does the lock screen, on Plasma 6.6 and 6.8, where it shows the module's text instead of Linux Hello's prompt ([ADR-0016](../adr/0016-prompt-hosts.md), amendment of 2026-11-21).
 
 ## 6.2 Signing in when Linux Hello is not working
 
 **What the user sees.** Something is wrong: the Agent has crashed, its AppArmor profile is not loaded, or the TPM is locked. The login screen asks for the account password, the user types it, and the desktop opens. Passkeys that live in the TPM stay locked until Linux Hello works again.
 
-**State.** The PAM configuration snippets that put the password module `pam_unix` after `pam_linuxhello` for login, unlock and `sudo` are built ([linux-hello#197](https://github.com/LinuxHello/linux-hello/issues/197)). The module with its deadline ([linux-hello#196](https://github.com/LinuxHello/linux-hello/issues/196)) and the test runs in a virtual machine ([linux-hello#198](https://github.com/LinuxHello/linux-hello/issues/198)) are not built yet.
+**State.** The PAM configuration snippets that put the password module `pam_unix` after `pam_linuxhello` for login, unlock and `sudo` are built, and so is the module with its deadline. Runs in a virtual machine showed that a stopped Agent and an Agent that hangs both lead to the password ([linux-hello#198](https://github.com/LinuxHello/linux-hello/issues/198)).
 
 The diagram shows the PAM stack of the login screen: first Linux Hello's module, then `pam_unix`, the standard module that checks the account password.
 
@@ -179,7 +179,7 @@ Step by step:
 
 **What the user sees.** The user has forgotten their PIN. In Linux Hello's settings page they choose "I forgot my PIN". A warning says that every passkey kept in the TPM will be deleted and must be registered again with each website. They confirm, type their account password, choose a new PIN, and can use fingerprint, face and PIN again. Then, site by site, they register new passkeys, using each website's account recovery or a second passkey they registered earlier.
 
-**State.** Decided ([ADR-0003](../adr/0003-destructive-reset.md), and in detail [ADR-0027](../adr/0027-settings-page-calls.md), point 5). The Agent's part, the call `Reset`, and the button on the settings page are built. They are tested with a stand-in for [polkit](12-glossary.md#polkit), the Linux service that decides whether a person may do a privileged action, not yet with the real one. Two things are not built: the command `linuxhello-ctl reset`, and a list of the websites that will be affected in the warning.
+**State.** Decided ([ADR-0003](../adr/0003-destructive-reset.md), and in detail [ADR-0027](../adr/0027-settings-page-calls.md), point 5). The Agent's part, the call `Reset`, and the button on the settings page are built. The Agent's part is tested with a stand-in for [polkit](12-glossary.md#polkit), the Linux service that decides whether a person may do a privileged action, not yet with the real one. The warning names the websites whose passkeys will be lost. The command `linuxhello-ctl reset` is not built.
 
 The diagram shows the reset from the settings page. An administrator (root) may make the same call for any user, and polkit is then not asked.
 
