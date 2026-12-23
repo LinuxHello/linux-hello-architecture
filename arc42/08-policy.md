@@ -40,7 +40,7 @@ The rules come in three layers, applied in this order:
 
 When two of the administrator's files disagree, the stricter value wins.
 
-**The policy fails closed.** If a policy file cannot be trusted, because it does not parse, cannot be read, or could be changed by someone other than its owner, the engine does not guess. It enters the [PIN-only state](12-glossary.md#pin-only-state): only the PIN works, and fingerprint and face are off. If only the user's layer is at fault, the administrator's rules still apply, so a broken or hostile user file can never lower an administrator's rule. That last rule is the amendment of [ADR-0018](../adr/0018-user-policy-layer.md) of 2026-11-10, which is still proposed but already built ([policy semantics, fail closed](https://github.com/LinuxHello/linux-hello/blob/main/docs/architecture/policy-semantics.md#fail-closed)).
+**The policy fails closed.** If a policy file cannot be trusted, because it does not parse, cannot be read, or could be changed by someone other than its owner, the engine does not guess. It enters the [PIN-only state](12-glossary.md#pin-only-state): only the PIN works, and fingerprint and face are off. If only the user's layer is at fault, the administrator's rules still apply, so a broken or hostile user file can never lower an administrator's rule. That last rule is the amendment of [ADR-0018](../adr/0018-user-policy-layer.md) of 2026-11-10, which is accepted and built ([policy semantics, fail closed](https://github.com/LinuxHello/linux-hello/blob/main/docs/architecture/policy-semantics.md#fail-closed)).
 
 ## The settings
 
