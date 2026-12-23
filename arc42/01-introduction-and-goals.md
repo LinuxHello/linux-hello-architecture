@@ -51,7 +51,7 @@ Every browser already knows how to talk to a USB security key. Linux Hello there
 
 ### What works today
 
-Linux Hello is **pre-alpha**. A [prototype](https://github.com/LinuxHello/linux-hello/blob/main/docs/prototype.md) signs a person in at the login screen, the lock screen and `sudo`, and makes and uses passkeys. It has been tried in test machines only, nothing is released, and nobody outside the project has checked its security, so do not protect real accounts with it. The table uses the [status words](12-glossary.md#status-words) of these notes and says what the code held on 23 December 2026:
+Linux Hello is **pre-alpha**. A [prototype](https://github.com/LinuxHello/linux-hello/blob/main/docs/prototype.md) signs a person in at the login screen, the lock screen and `sudo`. Passkeys work in the project's test machines, but the prototype's installer does not install them yet. All of it has been tried in test machines only, nothing is released, and nobody outside the project has checked its security, so do not protect real accounts with it. The table uses the [status words](12-glossary.md#status-words) of these notes and says what the code held on 23 December 2026:
 
 | State | What |
 | :-- | :-- |
