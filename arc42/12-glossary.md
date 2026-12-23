@@ -153,7 +153,7 @@ A key the TPM will use for signing but never hand out. A program receives signat
 
 ### NV index
 
-A small storage slot in the TPM's own memory, which survives a reboot and has a password of its own. A program can store a few bytes in it or use it only for its password. Changing that password happens inside the TPM, so no file on disk holds the old one. [Spike 0142](../spikes/0142-revoke-old-root-key-blob.md) tried putting the PIN there, so that a PIN change could not be undone with a copied file. Linux Hello does not use NV indices today. [ADR-0029](../adr/0029-biometric-unlock-tpm-policy.md), accepted but not built, gives each user one, the *unlock index*.
+A small storage slot in the TPM's own memory, which survives a reboot and has a password of its own. A program can store a few bytes in it or use it only for its password. Changing that password happens inside the TPM, so no file on disk holds the old one. [Spike 0142](../spikes/0142-revoke-old-root-key-blob.md) tried putting the PIN there, so that a PIN change could not be undone with a copied file. Linux Hello gives each user one, the *unlock index* ([ADR-0029](../adr/0029-biometric-unlock-tpm-policy.md)).
 
 ### Owner authorisation (TPM)
 
@@ -178,7 +178,7 @@ A way to tell the TPM that a key may be used only when stated conditions hold, c
 
 ### Agent key (TPM)
 
-In [ADR-0029](../adr/0029-biometric-unlock-tpm-policy.md), accepted but not built: one signing key of the Agent inside the TPM, whose password only the Agent knows. The Agent signs the TPM's *nonce* with it for every passkey use that a fingerprint or face match approved, so no other program can use that way in, and one approval opens one use.
+One signing key of the Agent inside the TPM ([ADR-0029](../adr/0029-biometric-unlock-tpm-policy.md)), whose password only the Agent knows. The Agent signs the TPM's *nonce* with it for every passkey use that a fingerprint or face match approved, so no other program can use that way in, and one approval opens one use.
 
 ### Nonce
 
@@ -186,15 +186,15 @@ A random number used once. In a TPM policy the TPM picks a fresh nonce for each 
 
 ### PIN-proof key
 
-In [ADR-0029](../adr/0029-biometric-unlock-tpm-policy.md), accepted but not built: a small TPM key per user whose password, like the root key's, is the stretched PIN. Writing 1 to the user's *unlock index* needs proof of the PIN with this key. It exists because the unlock index cannot name the root key itself: the root key's policy names the index, and each name contains the other's policy.
+A small TPM key per user ([ADR-0029](../adr/0029-biometric-unlock-tpm-policy.md)) whose password, like the root key's, is the stretched PIN. Writing 1 to the user's *unlock index* needs proof of the PIN with this key. It exists because the unlock index cannot name the root key itself: the root key's policy names the index, and each name contains the other's policy.
 
 ### History key (TPM)
 
-In the amendment of 2026-12-04 to [ADR-0021](../adr/0021-pin-transport.md), decided but not built yet: one keyed-hash key per user, made by the TPM under the user's root key and never given out. The TPM uses it only after the current PIN has opened the root key, to turn each former PIN into an entry of the *PIN history* that cannot be tested without this TPM.
+One keyed-hash key per user ([ADR-0021](../adr/0021-pin-transport.md), amendment of 2026-12-04), made by the TPM under the user's root key and never given out. The TPM uses it only after the current PIN has opened the root key, to turn each former PIN into an entry of the *PIN history* that cannot be tested without this TPM.
 
 ### Unlock index
 
-In [ADR-0029](../adr/0029-biometric-unlock-tpm-policy.md), accepted but not built: one *NV index* per user, one byte that says whether the PIN was entered since the machine started (1) or the session was locked since (0). The TPM marks it unwritten at every start (the attribute `TPMA_NV_CLEAR_STCLEAR`), so after a reboot a fingerprint or face match opens nothing until the PIN is entered again ([spike 0136](../spikes/0136-biometric-match-ties-to-tpm.md)).
+One *NV index* per user ([ADR-0029](../adr/0029-biometric-unlock-tpm-policy.md)), one byte that says whether the PIN was entered since the machine started (1) or the session was locked since (0). The TPM marks it unwritten at every start (the attribute `TPMA_NV_CLEAR_STCLEAR`), so after a reboot a fingerprint or face match opens nothing until the PIN is entered again ([spike 0136](../spikes/0136-biometric-match-ties-to-tpm.md)).
 ## The Linux desktop
 
 ### AppArmor
@@ -227,11 +227,11 @@ The Linux service that reads fingerprint sensors and matches a finger against th
 
 ### Fuzzing
 
-Testing a parser by feeding it a stream of random and deliberately malformed input, to find inputs that crash it or make it misbehave. Linux Hello fuzzes every parser that reads messages from programs it does not trust, such as the Agent's D-Bus arguments and, later, the CTAP messages from browsers.
+Testing a parser by feeding it a stream of random and deliberately malformed input, to find inputs that crash it or make it misbehave. Linux Hello fuzzes every parser that reads messages from programs it does not trust, such as the Agent's D-Bus arguments and the CTAP messages from browsers.
 
 ### greetd
 
-A small login service: it runs PAM for the person signing in and starts the desktop they chose, and leaves the screen to a separate program, the greeter, which it talks to over a socket. Unlike SDDM it passes each PAM question and line to the greeter with its kind, so the screen can show exactly what the module says. Linux Hello's login screen is to be a greeter for greetd ([ADR-0016](../adr/0016-prompt-hosts.md), amendment of 2026-11-21; [spike 0311](../spikes/0311-greetd-greeter.md)).
+A small login service: it runs PAM for the person signing in and starts the desktop they chose, and leaves the screen to a separate program, the greeter, which it talks to over a socket. Unlike SDDM it passes each PAM question and line to the greeter with its kind, so the screen can show exactly what the module says. Linux Hello's login screen is a greeter for greetd ([ADR-0016](../adr/0016-prompt-hosts.md), amendment of 2026-11-21; [spike 0311](../spikes/0311-greetd-greeter.md)).
 
 ### hidraw
 
@@ -303,7 +303,7 @@ The Linux service for audio and video streams, through which desktop programs re
 
 ### QML
 
-The language KDE and Qt use to describe user interfaces. Linux Hello's prompt, settings page and login-screen theme are written in QML, with the logic in Rust through *cxx-qt*, a bridge between Rust and Qt.
+The language KDE and Qt use to describe user interfaces. Linux Hello's prompt, settings page and login screen are written in QML, with the logic in Rust through *cxx-qt*, a bridge between Rust and Qt.
 
 ### Secret Service
 
@@ -397,7 +397,7 @@ The situation in which the user is asked to authenticate: `login` (the login scr
 
 ### Credential Index
 
-The Agent's list of the user's *discoverable credentials*: for each passkey, its credential id, the account, which provider holds it and the key in the encrypted form the TPM handed back (a wrapped key blob), which only that TPM can use. The prompt takes the names it shows from here, never from the website. Decided, not built.
+The Agent's list of the user's *discoverable credentials*: for each passkey, its credential id, the account, which provider holds it and the key in the encrypted form the TPM handed back (a wrapped key blob), which only that TPM can use. The prompt takes the names it shows from here, never from the website. Built and tested.
 
 ### cxx-qt
 
@@ -457,7 +457,7 @@ The safe state the *policy* engine enters when a policy file cannot be trusted, 
 
 ### PIN history
 
-The list of fingerprints of the PINs a user has replaced, kept in the user's PIN record, so that a change cannot go back to a former PIN (the policy key `pin.history` says how many are remembered; the default is none). Today a fingerprint is the former PIN put through the same slow function as the PIN itself, under a salt of its own. It opens no key, but a program that can read the record can guess the former PIN from it on any computer, which is why the history is off by default ([ADR-0021](../adr/0021-pin-transport.md), amendment of 2026-11-23). The amendment of 2026-12-04, decided but not built yet, makes each fingerprint a keyed hash made by the TPM with the *history key*, so a copy of the record cannot be tested anywhere else.
+The list of fingerprints of the PINs a user has replaced, kept in the user's PIN record, so that a change cannot go back to a former PIN (the policy key `pin.history` says how many are remembered; the default is none). A fingerprint is a keyed hash made by the TPM with the *history key*, so a copy of the record cannot be used to guess a former PIN on another computer ([ADR-0021](../adr/0021-pin-transport.md), amendment of 2026-12-04).
 
 ### PIN socket
 
@@ -485,7 +485,7 @@ How strongly a relying party's request is confirmed, set per *relying-party clas
 
 ### Prompt UI
 
-The window that appears during a session when a website asks for a passkey. It shows which site is asking, which method is running and, if there are several passkeys, lets the user choose one. The Agent starts it as a confined system service and trusts no other window to answer ([ADR-0020](../adr/0020-presence-and-verification.md), [ADR-0034](../adr/0034-prompt-ui-program.md)). Decided, not built.
+The window that appears during a session when a website asks for a passkey. It shows which site is asking, which method is running and, if there are several passkeys, lets the user choose one. The Agent starts it as a confined system service and trusts no other window to answer ([ADR-0020](../adr/0020-presence-and-verification.md), [ADR-0034](../adr/0034-prompt-ui-program.md)). Built, and tested in a virtual machine.
 
 ### Property, security property
 
@@ -505,7 +505,7 @@ The role of fingerprint and face in the *trust chain*: a quicker way to do what 
 
 ### TPM provider
 
-Also called the TPM Credential Provider. The part of Linux Hello that creates *device-bound* passkeys under the user's root key in the TPM and signs with them. Not built.
+Also called the TPM Credential Provider. The part of Linux Hello that creates *device-bound* passkeys under the user's root key in the TPM and signs with them. Built, and tested on a software TPM only.
 
 ### Trust chain
 
@@ -521,7 +521,7 @@ The 60 seconds after a verification during which Linux Hello may still report *u
 
 ### Virtual CTAP Authenticator
 
-The part of Linux Hello that makes the computer look like a USB *security key* to browsers and apps. It creates a HID device through the *uhid helper*, speaks *CTAP2* on it, asks the Agent whether the request is allowed and lets a *provider* sign. Because every browser already supports security keys, no browser needs a change ([ADR-0005](../adr/0005-provider-path.md)). Proven end to end with Firefox and Chromium in [spike 0094](../spikes/0094-virtual-ctap-end-to-end.md); not built as a product yet.
+The part of Linux Hello that makes the computer look like a USB *security key* to browsers and apps. It creates a HID device through the *uhid helper*, speaks *CTAP2* on it, asks the Agent whether the request is allowed and lets a *provider* sign. Because every browser already supports security keys, no browser needs a change ([ADR-0005](../adr/0005-provider-path.md)). Built, and tested in a virtual machine with a program that speaks to the key as a browser does. Firefox and Chromium were tried only with the prototype of [spike 0094](../spikes/0094-virtual-ctap-end-to-end.md).
 
 ## Words about the documentation
 
