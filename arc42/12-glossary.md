@@ -7,7 +7,7 @@ owner: "@atterdag"
 concepts: [glossary, arc42]
 tags: [architecture, arc42]
 sources: ["README.md", "08-crosscutting-concepts.md", "../adr/0020-presence-and-verification.md", "../adr/0023-pam-module-and-login-failure.md", "https://github.com/LinuxHello/linux-hello/blob/main/docs/architecture/policy-semantics.md", "https://github.com/LinuxHello/linux-hello/blob/main/docs/security/threat-model.md", "https://www.w3.org/TR/webauthn-3/", "https://fidoalliance.org/specs/fido-v2.2-ps-20250714/fido-client-to-authenticator-protocol-v2.2-ps-20250714.html", "https://docs.arc42.org/section-12/"]
-date: 2026-11-17
+date: 2026-12-23
 ---
 
 # 12. Glossary
@@ -429,7 +429,7 @@ What happens at the login screen when Linux Hello cannot decide: the PAM module 
 
 ### KeePassXC provider
 
-Also called the KeePassXC Provider Bridge. The part of Linux Hello that serves *portable* passkeys, kept in a KeePassXC database that holds only passkeys, to the Virtual CTAP Authenticator. Not built.
+Also called the KeePassXC Provider Bridge. The part of Linux Hello that serves *portable* passkeys, kept in a KeePassXC database that holds only passkeys. The Agent asks it over a local socket. The program is built; nothing starts it yet.
 
 ### linuxhello-ctl
 

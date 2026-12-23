@@ -7,7 +7,7 @@ owner: "@atterdag"
 concepts: [c4, containers, components, arc42]
 tags: [architecture, arc42, c4]
 sources: ["README.md", "12-glossary.md", "../workspace.dsl", "../adr/0003-destructive-reset.md", "../adr/0005-provider-path.md", "../adr/0008-code-documentation-mapped-to-c4.md", "../adr/0012-dbus-names.md", "../adr/0014-agent-bus.md", "../adr/0015-face-capture-and-enrolment.md", "../adr/0016-prompt-hosts.md", "../adr/0017-browser-path.md", "../adr/0018-user-policy-layer.md", "../adr/0020-presence-and-verification.md", "../adr/0021-pin-transport.md", "../adr/0023-pam-module-and-login-failure.md", "../spikes/0119-rp-bound-credential-keys.md", "../spikes/0120-resident-keys-presence-and-uv.md", "../spikes/0121-uhid-helper-privilege.md", "../spikes/0138-virtual-ctap-session-binding.md", "https://docs.arc42.org/section-5/"]
-date: 2026-12-22
+date: 2026-12-23
 ---
 
 # 5. Building block view
@@ -52,8 +52,8 @@ The table lists the containers so that you can look one up. The subsections afte
 | [Face Helper](#face-helper) | A small program that runs Howdy, the face-recognition program, for the Agent, in a service of its own that has the camera and nothing of the Agent's | Built |
 | [`pam_linuxhello`](#pam_linuxhello-the-pam-module) | The small library that the login screen, the lock screen and `sudo` load to ask the Agent whether a user may sign in | Not built (its configuration snippets are built) |
 | [Virtual CTAP Authenticator](#virtual-ctap-authenticator) | The service that makes Linux Hello look like a USB security key to browsers and apps | Not built (tested as experiments) |
-| [TPM Credential Provider](#tpm-credential-provider) | Creates and uses passkeys whose private keys never leave the TPM | Not built |
-| [KeePassXC Provider Bridge](#keepassxc-provider-bridge) | Fetches passkeys that are kept in the password manager KeePassXC | Not built |
+| [TPM Credential Provider](#tpm-credential-provider) | Creates and uses passkeys whose private keys never leave the TPM | Built; tested on a software TPM only |
+| [KeePassXC Provider Bridge](#keepassxc-provider-bridge) | Signs with passkeys that are kept in a file of the password manager KeePassXC | Partly built |
 | [Plasma Integration](#plasma-integration) | Everything the user sees in KDE Plasma: the sign-in prompt, the passkey window, the login screen theme and the settings | Not built |
 | [`linuxhello-ctl`](#linuxhello-ctl) | A command-line tool for the user and the administrator | Partly built |
 | [User Policy](#user-policy-and-admin-policy) | One file per user with the rules that user chose | Built |
@@ -106,7 +106,7 @@ The table lists the containers so that you can look one up. The subsections afte
 
 **What it does.** For each website it creates a key under the user's [root key](12-glossary.md#root-key), the key that the user's PIN unlocks. To sign in, it asks the TPM to sign with that key. The TPM refuses a key of one website for a request of another, so even a bug in Linux Hello cannot sign for the wrong site ([spike 0119](../spikes/0119-rp-bound-credential-keys.md)).
 
-**State: not built.** How a fingerprint or face match is tied to the TPM, since the TPM only knows the PIN, is decided: [ADR-0029](../adr/0029-biometric-unlock-tpm-policy.md) uses a TPM policy, shown on a software TPM. A run on a hardware TPM must pass before that code is released ([linux-hello#136](https://github.com/LinuxHello/linux-hello/issues/136)).
+**State: built, and tested on a software TPM only.** The Agent reaches it over a local socket and not over D-Bus, the message bus of the Linux desktop, because the requests carry secrets ([ADR-0021](../adr/0021-pin-transport.md)). A fingerprint or face match is tied to the TPM, which itself only knows the PIN, by a TPM policy ([ADR-0029](../adr/0029-biometric-unlock-tpm-policy.md)). A run on a hardware TPM must pass before that code is released ([linux-hello#136](https://github.com/LinuxHello/linux-hello/issues/136)).
 
 ### KeePassXC Provider Bridge
 
@@ -114,7 +114,9 @@ The table lists the containers so that you can look one up. The subsections afte
 
 **What it does.** It opens a KeePassXC database that holds only passkeys, under the PIN, and signs with the passkeys in it or stores a new one. The person can open the same file in KeePassXC. It never opens the database with their passwords ([ADR-0035](../adr/0035-portable-passkeys-in-a-separate-database.md)).
 
-**State: not built.**
+**How the Agent reaches it.** Over a local socket that belongs to systemd, the program that starts and supervises Linux services. systemd starts the bridge for one connection, the bridge answers one request, and it ends. The bridge runs as the person whose file it opens, so if it made the socket itself, another program of that person could put a socket of its own in the same place and be sent the password of the passkey file.
+
+**State: partly built.** The program that reads the file, signs and answers a request is built and tested. The systemd units and the AppArmor profile, the rules that limit which files it may touch, are not, and without that profile the program refuses to start ([linux-hello#674](https://github.com/LinuxHello/linux-hello/issues/674)). The Agent does not call it yet ([linux-hello#580](https://github.com/LinuxHello/linux-hello/issues/580)).
 
 ### Plasma Integration
 
@@ -160,8 +162,8 @@ If a file cannot be trusted, for example because it does not parse, the Agent fa
 | Face Helper | `crates/linuxhello-face-helper`; its systemd units and AppArmor profiles are in `security/` |
 | `pam_linuxhello` | `crates/pam-linuxhello` (the PAM snippets are in its `pam.d/` folder) |
 | Virtual CTAP Authenticator | none yet |
-| TPM Credential Provider | `crates/linuxhello-tpm-provider` (a skeleton) |
-| KeePassXC Provider Bridge | `crates/linuxhello-kpxc-bridge` (a skeleton) |
+| TPM Credential Provider | `crates/linuxhello-tpm-provider` |
+| KeePassXC Provider Bridge | `crates/linuxhello-kpxc-bridge` |
 | Plasma Integration | `plasma/` (a placeholder) |
 | `linuxhello-ctl` | `crates/linuxhello-ctl` |
 | User Policy, Admin Policy | written by the Agent and the administrator; an example is `policy/policy.example.toml` |
@@ -235,8 +237,8 @@ Notice that the Provider Interface checks with the Agent before it signs anythin
 
 | Component | What it does | State |
 | :-- | :-- | :-- |
-| Provider Interface | The calls the Agent makes for a request it allowed: create a passkey, sign in with one. It knows nothing about `uhid`, so another front end could replace the Virtual CTAP Authenticator ([ADR-0005](../adr/0005-provider-path.md), [ADR-0033](../adr/0033-ctap2-requests-reach-the-agent.md)). | Not built |
-| TPM Key Service | Creates the root key and the keys for each website, changes the PIN without changing the keys, and signs ([spike 0011](../spikes/0011-tpm-root-key-change-auth.md)). | Not built |
+| Provider Interface | The calls the Agent makes for a request it allowed: create a passkey, sign in with one. It knows nothing about `uhid`, so another front end could replace the Virtual CTAP Authenticator ([ADR-0005](../adr/0005-provider-path.md), [ADR-0033](../adr/0033-ctap2-requests-reach-the-agent.md)). | Built |
+| TPM Key Service | Creates the root key and the keys for each website, changes the PIN without changing the keys, signs ([spike 0011](../spikes/0011-tpm-root-key-change-auth.md)), and keeps the password of the passkey file ([ADR-0035](../adr/0035-portable-passkeys-in-a-separate-database.md)). | Built |
 | TPM FFI | The bridge to the TPM's C library; the one module of this container allowed to use `unsafe` Rust. | Not built |
 
 ### KeePassXC Bridge
@@ -245,12 +247,12 @@ The diagram shows the two pieces of the KeePassXC Provider Bridge.
 
 ![C4 component view of the KeePassXC Provider Bridge: the Provider Interface called by the Agent, and the Passkey Database that reads and writes the file shared with KeePassXC](../diagrams/KeePassXCBridge.svg)
 
-Notice that the bridge offers the same Provider Interface as the TPM provider, so the Agent treats both stores alike.
+Notice that the Agent calls only the Provider Interface, and that the file is the only thing the bridge shares with KeePassXC. The two programs never talk to each other.
 
 | Component | What it does | State |
 | :-- | :-- | :-- |
-| Provider Interface | The same calls as the TPM provider's interface. | Not built |
-| Passkey Database | Reads and writes the KDBX file that holds only passkeys, and signs with them. | Not built |
+| Provider Interface | Answers one request of the Agent: list a website's passkeys, create one, sign with one, or delete one. The request carries the password of the file. | Built; nothing starts it yet |
+| Passkey Database | Reads and writes the KDBX file that holds only passkeys, and signs with them. | Built |
 
 ### Virtual CTAP
 
