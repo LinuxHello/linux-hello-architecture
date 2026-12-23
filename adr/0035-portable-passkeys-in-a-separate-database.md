@@ -132,7 +132,7 @@ So the [Agent](../arc42/12-glossary.md#agent) keeps a list of what is in the fil
 
 **What this tells others.** The hash of a website's name can be guessed by trying known names, and the account names can simply be read. Someone who can read the Agent's state directory, which takes root's rights, can therefore learn which websites a person has portable passkeys for, and under which account, without the password of the file. The Credential Index already tells the same for passkeys in the TPM.
 
-**Why the account names are in the list.** With several passkeys for one website the person picks the account before a touch or the PIN counts ([ADR-0020](0020-presence-and-verification.md), amendment of 2026-12-23). At that moment the file is still closed, so the window can only show what the list holds. The first version of this amendment kept the names out and left the question open. The maintainer decided it on [linux-hello#708](https://github.com/LinuxHello/linux-hello/issues/708) the same day. The names are decided but not built; until they are, a website that fits several portable passkeys is refused.
+**Why the account names are in the list.** With several passkeys for one website the person picks the account before a touch or the PIN counts ([ADR-0020](0020-presence-and-verification.md), amendment of 2026-12-23). At that moment the file is still closed, so the window can only show what the list holds. The first version of this amendment kept the names out and left the question open. The maintainer decided it on [linux-hello#708](https://github.com/LinuxHello/linux-hello/issues/708) the same day. The names are built and tested ([linux-hello#720](https://github.com/LinuxHello/linux-hello/issues/720)).
 
 | Option | Pros | Cons |
 | :-- | :-- | :-- |
