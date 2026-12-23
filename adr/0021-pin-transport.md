@@ -14,7 +14,7 @@ date: 2026-12-23
 
 ## Status
 
-Accepted, 2026-11-15, on the maintainer's decision the same day (proposed 2026-11-15). Amends [ADR-0014](0014-agent-bus.md) for the PIN only. Answers [issue 140](https://github.com/LinuxHello/linux-hello/issues/140). The maintainer chose the dedicated Agent socket (option A below) and accepted decisions 2 to 5 as written. Amendment accepted 2026-11-18, on the maintainer's decision the same day (proposed 2026-11-18): the control call is `ExpectPin(prompt_id)` (see *Amendment 2026-11-18*). Amendment accepted 2026-11-19, on the maintainer's standing approval of the lead's recommendations (proposed 2026-11-19): the parameters of the PIN stretching (see *Amendment 2026-11-19*). Amendment accepted 2026-11-21, on the maintainer's decision the same day (proposed 2026-11-21, option A): when a PIN expires and what happens then (see *Amendment 2026-11-21*). Amendment accepted 2026-12-04, on the maintainer's decision the same day (proposed 2026-12-04, option A): the PIN history is keyed by the TPM (see *Amendment 2026-12-04*), answering [linux-hello issue 353](https://github.com/LinuxHello/linux-hello/issues/353). Amendment proposed 2026-12-23: the call that sets up the passkey file (see *Amendment 2026-12-23*); not accepted yet.
+Accepted, 2026-11-15, on the maintainer's decision the same day (proposed 2026-11-15). Amends [ADR-0014](0014-agent-bus.md) for the PIN only. Answers [issue 140](https://github.com/LinuxHello/linux-hello/issues/140). The maintainer chose the dedicated Agent socket (option A below) and accepted decisions 2 to 5 as written. Amendment accepted 2026-11-18, on the maintainer's decision the same day (proposed 2026-11-18): the control call is `ExpectPin(prompt_id)` (see *Amendment 2026-11-18*). Amendment accepted 2026-11-19, on the maintainer's standing approval of the lead's recommendations (proposed 2026-11-19): the parameters of the PIN stretching (see *Amendment 2026-11-19*). Amendment accepted 2026-11-21, on the maintainer's decision the same day (proposed 2026-11-21, option A): when a PIN expires and what happens then (see *Amendment 2026-11-21*). Amendment accepted 2026-12-04, on the maintainer's decision the same day (proposed 2026-12-04, option A): the PIN history is keyed by the TPM (see *Amendment 2026-12-04*), answering [linux-hello issue 353](https://github.com/LinuxHello/linux-hello/issues/353). Amendment accepted 2026-12-23, on the maintainer's decision the same day (option A of [linux-hello#677](https://github.com/LinuxHello/linux-hello/issues/677)): the call that sets up the passkey file (see *Amendment 2026-12-23*).
 
 ## Context
 
@@ -201,7 +201,7 @@ Option A was chosen because the key never leaves the TPM, which is what Linux He
 8. **What it does not do.** Someone who knows the current PIN, and is on this machine, can ask the TPM to hash guesses and test them against the history; they already hold the account's PIN, and they get no further than the TPM's speed and this machine. A copy of an old root-key file still opens with the PIN it was made for (see [spike 0142](../spikes/0142-revoke-old-root-key-blob.md)), so someone who knows a former PIN and holds the root-key file of that time can load the history key with it, on this machine only. A reset ([ADR-0003](0003-destructive-reset.md)) deletes the record, the history key with it.
 9. **Tests the code will name:** `a_copy_of_the_history_cannot_be_tested_without_the_tpm` (an entry is not the Argon2id result of its PIN under any salt in the record), `the_history_key_is_used_only_after_the_current_pin_is_proved` (a wrong current PIN gets no hashes and counts as a wrong PIN), `the_history_key_still_loads_after_the_pin_is_changed`, `the_history_salt_is_never_a_root_key_salt`, `a_record_with_entries_of_the_old_form_is_checked_once_and_then_keyed`, `no_history_key_is_made_while_the_history_is_off`. The tests of the amendment of 2026-11-20 keep their names.
 
-### Amendment 2026-12-23 (proposed): setting up the passkey file is `SetPasskeyFile(prompt_id)`
+### Amendment 2026-12-23 (accepted): setting up the passkey file is `SetPasskeyFile(prompt_id)`
 
 Linux Hello keeps *portable* passkeys, the ones a person can copy to another computer, in a file of the password manager KeePassXC that has a password of its own. The person types that password once, and from then on the TPM, the security chip, keeps it ([ADR-0035](0035-portable-passkeys-in-a-separate-database.md), amendment of 2026-12-22, part 5). That decision left one thing to this ADR: the name of the call with which a program says that it is about to send this password. Like every method name, it cannot be taken back once programs use it.
 
@@ -209,10 +209,10 @@ In plain words: setting up the file works like changing a PIN. The settings page
 
 | Option | Gain | Cost |
 | :-- | :-- | :-- |
-| **A. One call, `SetPasskeyFile`;** `ExpectPin` announces both secrets (proposed) | One new name; the same steps as `ChangePin`, which clients already follow | `ExpectPin` also announces something that is not a PIN |
+| **A. One call, `SetPasskeyFile`;** `ExpectPin` announces both secrets (chosen) | One new name; the same steps as `ChangePin`, which clients already follow | `ExpectPin` also announces something that is not a PIN |
 | B. Two calls, `SetPasskeyFile` and `ExpectPasskeyFilePassword` | Each name says exactly which secret comes next | Two names that can never be taken back, and a second table of who may send what |
 
-Proposed: option A.
+**Option A,** decided by the maintainer on [linux-hello#677](https://github.com/LinuxHello/linux-hello/issues/677). Not built yet.
 
 1. **The method.** `SetPasskeyFile(s prompt_id)` on `io.github.LinuxHello.Agent1`. It returns nothing at once. Success of the call means the Agent has started and waits; the outcome arrives as the `Result` signal of the prompt.
 2. **The secrets, in order.** The current PIN first, then the file's password. The caller announces each with its own `ExpectPin(prompt_id)`. The Agent accepts the second only after the TPM has accepted the first, so a password sent too early is never tried as a PIN.
