@@ -2,19 +2,23 @@
 type: adr
 subject: A shared memory for the coding agents that returns evidence with its provenance and never a verdict
 artifact: adr
-status: proposed
+status: rejected
 owner: "@atterdag"
 concepts: [agents, memory, retrieval, consistency, governance]
 tags: [adr, agents, memory]
 sources: ["0004-agent-roles.md", "0007-unattended-agent-loops.md", "0009-self-hosted-runner.md", "https://github.com/LinuxHello/linux-hello/blob/main/AGENTS.md"]
-date: 2026-11-13
+date: 2026-12-24
 ---
 
 # ADR-0019: A shared memory for the coding agents
 
 ## Status
 
-Proposed, 2026-11-13.
+Rejected, 2026-12-24, on the maintainer's decision the same day (option A of [linux-hello#733](https://github.com/LinuxHello/linux-hello/issues/733); proposed 2026-11-13). The memory is not adopted, so nothing below is binding.
+
+**Why.** A first version was built in November 2026 to help the local implementer, a model on the maintainer's workstation that writes code from a brief. Neither has been used since 2026-11-15. Extending the memory would be work on a tool with no user.
+
+**What stays.** The scripts of the first version remain in the [workstation repository](https://github.com/LinuxHello/linux-hello-workstation), unchanged. The four issues that would have extended it (43 to 46 there) are closed. Taking the memory up again needs a new decision; the text below is kept as the starting point.
 
 ## Context
 
