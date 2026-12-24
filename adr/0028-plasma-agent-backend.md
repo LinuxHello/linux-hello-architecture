@@ -14,7 +14,7 @@ date: 2026-11-22
 
 ## Status
 
-Accepted, 2026-11-22, on the maintainer's decision the same day (proposed 2026-11-22). The spike of point 1 ran first (see *Spike result*): option A needs a third module that is allowed `unsafe` code, and the maintainer allowed one, holding only the cxx-qt bridge declaration, as invariant 4 of `linux-hello`'s AGENTS.md requires. For [linux-hello#338](https://github.com/LinuxHello/linux-hello/issues/338). Amendment accepted 2026-11-22 on the maintainer's standing approval of the lead's recommendations: the greeter (see *Amendment 2026-11-22*).
+Accepted, 2026-11-22, on the maintainer's decision the same day (proposed 2026-11-22). The spike of point 1 ran first (see *Spike result*): option A needs a third module that is allowed `unsafe` code, and the maintainer allowed one, holding only the cxx-qt bridge declaration, as invariant 4 of `linux-hello`'s AGENTS.md requires. For [linux-hello#338](https://github.com/LinuxHello/linux-hello/issues/338). Amendment accepted 2026-11-22 on the maintainer's standing approval of the lead's recommendations: the greeter (see *Amendment 2026-11-22*). Amended 2026-12-24 (accepted): the setup wizard is a program of its own (see *Amendment 2026-12-24*).
 
 ## Context
 
@@ -70,6 +70,27 @@ Linux Hello's page in KDE's System Settings is a KCM, a KDE Configuration Module
 **Decision.** The settings page's plugin is one C++ file, `kcm_linuxhello.cpp`, with a `KQuickConfigModule` subclass that only registers the page and KDE's `K_PLUGIN_CLASS_WITH_JSON` factory. It holds no logic. The page itself is QML, compiled into the plugin with Qt's `rcc`, and it reaches the Agent only through the Agent Link, like the greeter. The plugin is built by a script with `g++`, `moc` and `rcc`, as `build-plugin.sh` builds the Agent Link, without CMake. It lives next to the Agent Link under `plasma/`, outside the main Cargo workspace, and its CI job is the `plasma` job's.
 
 **Consequences.** Linux Hello gets its first C++ file. Invariant 4 (no `unsafe` Rust outside listed modules) does not cover it, so its review rule is: the file only registers the page, and any logic belongs in QML or in the Agent Link. Building it needs KCMUtils' and KCoreAddons' development packages besides Qt's.
+
+### Amendment 2026-12-24 (accepted): the setup wizard is a program of its own
+
+Decided by the Lead for [linux-hello#745](https://github.com/LinuxHello/linux-hello/issues/745), under the maintainer's instruction of 2026-12-24 that the Lead's recommendations stand; the maintainer reviews it when certifying.
+
+Linux Hello does nothing for a person until they have a PIN, so the first run needs a guide: the PIN first, because it is the root of trust, then a finger and the face for those who want them (UX8 in [user experience](../arc42/08-user-experience.md#requirements)).
+
+| Option | Pros | Cons |
+| :-- | :-- | :-- |
+| **A. A small program with its own window** (chosen) | Works on both supported releases of Ubuntu; can open by itself at a first login; built like the greeter and the passkey window | One more program to package |
+| B. A mode of the page in System Settings | No new program | The page needs Plasma 6, so nothing on Ubuntu 24.04; System Settings would have to open by itself |
+| C. A notification that points to System Settings | Smallest | Easily missed, and it needs the page too |
+
+1. **The program** is `linuxhello-setup`, a crate in `plasma/linuxhello-setup/` that opens one QML window and declares no bridge, so its root sets `#![forbid(unsafe_code)]`. It reaches the Agent only through the Agent Link and starts no program (ADR-0026). The name is a one-way door from the first release on.
+2. **When it opens.** An autostart entry starts it with `--first-run` at every login to Plasma. It shows a window only for a person who has no PIN, and only once: when the window closes, a file in the person's state directory (`~/.local/state/linuxhello/setup-offered`) says so. After that it is in the application menu.
+3. **The PIN** goes only over the PIN socket ([ADR-0021](0021-pin-transport.md)). No field keeps it, so recording a finger or the face asks for it again. The program is marked not dumpable, so that another program of the person cannot read its memory.
+4. **The same words everywhere.** The checks and the sentences for the PIN, the fingers and the face are the settings page's own files, not copies.
+5. **It keeps the keyboard.** At a first login the desktop is still starting and takes the keyboard from a window that opened before it was ready. The wizard opens again when that happens, as the passkey window does ([ADR-0034](0034-prompt-ui-program.md), amendment of 2026-12-24); both use the same component.
+6. **Fingers are recorded in the wizard itself,** through the Agent ([ADR-0027](0027-settings-page-calls.md)), not on KDE's Users page as the first design had it: a finger recorded there would not ask for the PIN.
+
+**Easier:** a person who installs Linux Hello is led to a working state without a terminal. **Harder:** one window more that must stay in step with the settings page.
 
 ## Consequences
 
