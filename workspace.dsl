@@ -61,7 +61,7 @@ workspace "Linux Hello" "Biometric- and PIN-gated passkeys and secrets for the L
                 kcm = component "Linux Hello Settings Module" "Own settings page next to Users in System Settings (kcm_users has no extension point, spike 0010): methods, policy (UX7a)" "KCM, QML"
                 faceEnrol = component "Face Enrolment Module" "Capture, recognition test and delete through Howdy; status text and the test result, no live preview in 1.0 (ADR-0015; UX6a deferred)" "QML, Rust"
                 pinSettings = component "PIN Settings" "Change PIN, rules, lockout status, forgot-PIN link (UX7b)" "QML"
-                wizard = component "Enrolment Wizard" "First run: PIN, then optional face and fingerprint (UX8)" "QML"
+                wizard = component "Enrolment Wizard" "First run: PIN, then optional fingerprint and face (UX8); program linuxhello-setup, opened once at the first login of a person without a PIN (ADR-0028)" "Rust, QML"
                 usersKcmPatch = component "Users Page Entries" "Optional, not planned: Face and PIN entries beside fingerprint need an upstream change to kcm_users in plasma-workspace (spike 0010)" "QML patch"
             }
 
@@ -139,8 +139,8 @@ workspace "Linux Hello" "Biometric- and PIN-gated passkeys and secrets for the L
         kcm -> pinSettings "Opens"
         kcm -> dbusApi "Reads and writes settings" "D-Bus"
         kcm -> policyStore "Writes user policy" "TOML"
-        wizard -> dbusApi "Starts enrolment" "D-Bus"
-        wizard -> systemSettings "Hands off fingerprint enrolment to Users page"
+        wizard -> dbusApi "Reads whether there is a PIN and what can be recorded here, sets the first PIN, starts the recording of a finger or the face, through the Agent Link (ADR-0027, ADR-0028)" "D-Bus"
+        wizard -> pinSocket "Sends the PIN the person typed, nothing else (ADR-0021)" "Unix socket, SO_PEERCRED"
         faceEnrol -> howdy "Enrol, test, delete through the Agent's face calls, which the face helper serves with howdy add and compare.py; no preview or detection results (ADR-0015; ADR-0023, amendment 2026-12-02)" "subprocess"
         howdy -> camera "Reads the IR stream while it captures" "V4L2"
         pinSettings -> dbusApi "Change PIN, lockout status" "D-Bus"

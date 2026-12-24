@@ -75,7 +75,7 @@ The same settings page has a "Change PIN" entry:
 - "I forgot my PIN" leads to the reset, with a clear warning that the passkeys kept in the TPM will be deleted ([ADR-0003](../adr/0003-destructive-reset.md), [trust chain](08-trust-chain.md)).
 - A lockout is shown ("PIN locked for 15 min"). It comes from the Agent's own count of wrong PINs per user, which stops a user before the TPM's shared counter is reached.
 
-*State:* the settings page is built, with sections for the PIN, the fingers, the face, the reset, the passkey file and where each method works. The PIN and the methods are tested in a virtual machine; the other sections are tested with a stand-in for the Agent. The setup wizard is not built; the page has the first steps for a PIN.
+*State:* the settings page is built, with sections for the PIN, the fingers, the face, the reset, the passkey file and where each method works. The PIN and the methods are tested in a virtual machine; the other sections are tested with a stand-in for the Agent. The setup wizard is built ([ADR-0028](../adr/0028-plasma-agent-backend.md), amendment of 2026-12-24).
 
 ## How the model changed
 
