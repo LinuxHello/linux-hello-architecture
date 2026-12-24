@@ -94,6 +94,6 @@ The first runs found two defects that no unit test could have found. First, syst
 ## 7.4 Not yet covered
 
 - **A hardware TPM.** Only a software TPM was tried.
-- **A real browser.** The virtual security key was tested with a program that sends what a browser sends ([section 5](05-building-block-view.md#virtual-ctap-authenticator)).
+- **A real website.** Firefox and Chromium were tested in virtual machines, with a small website made for the test ([section 5](05-building-block-view.md#virtual-ctap-authenticator)).
 - **Other distributions.** Only Ubuntu was tested. Which distributions Linux Hello supports is not decided yet, and with it whether a confinement system other than AppArmor is needed: Fedora, for example, uses SELinux.
 - **Packages and updates.** Nothing builds a `.deb` yet. A script, `scripts/prototype/install.sh`, builds the programs from source and installs these files, and `uninstall.sh` removes them. How releases are built and proven to come from the reviewed code is decided in [ADR-0006](../adr/0006-attested-quality-gates-and-releases.md).

@@ -14,7 +14,7 @@ date: 2026-12-11
 
 ## Status
 
-Accepted, 2026-12-22: option A, decided by the maintainer on [linux-hello#593](https://github.com/LinuxHello/linux-hello/issues/593). Proposed 2026-12-11 for [linux-hello#175](https://github.com/LinuxHello/linux-hello/issues/175). Names of programs, profiles and units are one-way doors (invariant 7 of linux-hello's `AGENTS.md`), so accepting this is the maintainer's decision. Amended 2026-12-22 (accepted, option A of [linux-hello#613](https://github.com/LinuxHello/linux-hello/issues/613)): systemd names the caller's unit, and a click counts only from a process the bus can pin; see *Amendment 2026-12-22*. Amended again 2026-12-22 (accepted, option A of [linux-hello#666](https://github.com/LinuxHello/linux-hello/issues/666)): on Ubuntu 24.04, polkit recognises the Agent by its account alone; see *Second amendment 2026-12-22*.
+Accepted, 2026-12-22: option A, decided by the maintainer on [linux-hello#593](https://github.com/LinuxHello/linux-hello/issues/593). Proposed 2026-12-11 for [linux-hello#175](https://github.com/LinuxHello/linux-hello/issues/175). Names of programs, profiles and units are one-way doors (invariant 7 of linux-hello's `AGENTS.md`), so accepting this is the maintainer's decision. Amended 2026-12-22 (accepted, option A of [linux-hello#613](https://github.com/LinuxHello/linux-hello/issues/613)): systemd names the caller's unit, and a click counts only from a process the bus can pin; see *Amendment 2026-12-22*. Amended again 2026-12-22 (accepted, option A of [linux-hello#666](https://github.com/LinuxHello/linux-hello/issues/666)): on Ubuntu 24.04, polkit recognises the Agent by its account alone; see *Second amendment 2026-12-22*. Amended 2026-12-24 (accepted, option A of [linux-hello#735](https://github.com/LinuxHello/linux-hello/issues/735)): the window opens again when another window takes the keyboard just after it opened; see *Amendment 2026-12-24*.
 
 ## Context
 
@@ -130,3 +130,24 @@ On Ubuntu 24.04 polkit (version 124) does not tell a rule which service a proces
 **Easier:** both supported releases can show the passkey window and use the fingerprint reader.
 
 **Harder:** two sets of rules to keep equal in what they allow, with a test that compares them. On 24.04 a program that has taken over the Agent's account, but runs outside its service, can open the window and use the reader. It cannot sign with that: the window decides nothing, and the keys stay behind the TPM.
+
+## Amendment 2026-12-24 (accepted): the window takes the keyboard back
+
+Decided by the Lead on [linux-hello#735](https://github.com/LinuxHello/linux-hello/issues/735), under the maintainer's instruction of 2026-12-24 that the Lead's recommendations stand; the maintainer reviews it when certifying. It adds how the window behaves on the screen, which the decision left open.
+
+**The problem.** The first test with real browsers found it. A website asks for a passkey and the window opens. Up to two seconds later Chromium opens a box of its own, "Use your security key", and the desktop gives that box the keyboard. The person sees no Linux Hello, and who types the PIN anyway types it into the browser. Firefox draws its box inside its own window, so there the window kept the keyboard.
+
+On [Wayland](https://wayland.freedesktop.org/), the system through which Linux desktops show windows, a program cannot ask for the keyboard. The desktop decides, and KDE's gives it to a window that has just opened.
+
+1. **The window opens again when it loses the keyboard.** If another window takes the keyboard within five seconds of the request, the window hides and shows itself anew, which gives it the keyboard back. A PIN that was half typed is kept.
+2. **At most three times.** After that, and after the five seconds, the window leaves the keyboard to the other one, so that a person can go elsewhere and two windows never fight for it.
+
+| Option | Pros | Cons |
+| :-- | :-- | :-- |
+| **A. The window opens again** (chosen) | Works on Ubuntu 24.04 and 26.04, needs no package, a few lines in the window | For about a fifth of a second the other window has the keyboard; digits typed in that moment go there |
+| B. *Layer shell*, the Wayland protocol with which a panel or a lock dialog asks for a place above all windows | The window is never covered | Tried on Ubuntu 26.04 (Plasma 6.6): the window stayed on top, but a window that opened later still got the keyboard, although layer shell was asked to hold it. The person then sees the PIN field while another program receives the PIN. Ubuntu 24.04 has no layer shell for Qt 6 |
+| C. A window rule for KDE's window manager | Nothing to change in the window | A person's own rules replace it, and it works in KDE only. Not tried |
+
+**Easier:** passkeys work in Chromium, on both supported releases of Ubuntu.
+
+**Harder:** a short gap remains in which a digit can go to the wrong window. Closing it needs a desktop that lets a window hold the keyboard.
